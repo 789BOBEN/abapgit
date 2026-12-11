@@ -1,0 +1,235 @@
+CLASS zclsd001 DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+    INTERFACES if_rap_query_provider .
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+
+CLASS ZCLSD001 IMPLEMENTATION.
+
+METHOD if_rap_query_provider~select.
+
+    IF io_request->is_data_requested( ).
+
+      DATA lv_error.
+      "custom entity 作为输出结构
+      DATA:
+        lt_response    TYPE TABLE OF ZDDSD001,
+        ls_response    LIKE LINE OF lt_response,
+        lt_responseout LIKE lt_response,
+        ls_responseout LIKE LINE OF lt_responseout
+        .
+      DATA lo_uuid TYPE REF TO if_system_uuid.
+      DATA lv_uuid_x16 TYPE sysuuid_x16. " raw(16) -> data element GUID
+
+      "获取分页参数
+      DATA(lv_top)           = io_request->get_paging( )->get_page_size( ).
+      DATA(lv_skip)          = io_request->get_paging( )->get_offset( ).
+      DATA(lv_max_rows) = COND #( WHEN lv_top = if_rap_query_paging=>page_size_unlimited THEN 0
+                                  ELSE lv_top ).
+
+*      DATA(lt_clause)      = io_request->get_filter( )->get_as_ranges( ).
+      DATA(lt_parameter)     = io_request->get_parameters( ).
+      DATA(lt_fields)        = io_request->get_requested_elements( ).
+      DATA(lt_sort)          = io_request->get_sort_elements( ).
+
+      "获取客户的查询条件
+      TRY.
+          DATA(lt_filter_cond) = io_request->get_filter( )->get_as_ranges( ).
+        CATCH cx_rap_query_filter_no_range INTO DATA(lx_no_sel_option).
+      ENDTRY.
+      DATA(lv_where_cond) = ` 1 = 1 `. " 必须有基础条件
+      "获取数据
+      LOOP AT lt_filter_cond INTO DATA(ls_filter_cond).
+        case ls_filter_cond-name.
+          when 'SALESORDER'.
+            DATA(lt_SalesOrder) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } AND a~SalesOrder IN @lt_SalesOrder |.
+          when 'SALESORDERITEM'.
+            DATA(lt_SalesOrderItem) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } and b~SalesOrderItem in @lt_SalesOrderItem |.
+          when 'SALESORGANIZATION'.
+            DATA(lt_SalesOrganization) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } AND a~SalesOrganization IN @lt_SalesOrganization |.
+          when 'PLANT'.
+            DATA(lt_Plant) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } AND b~Plant IN @lt_Plant |.
+          when 'SALESORDERDATE'.
+            DATA(lt_SalesOrderDate) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } AND a~SalesOrderDate IN @lt_SalesOrderDate |.
+          when 'PURCHASEORDERBYCUSTOMER'.
+            data(lt_PurchaseOrderByCustomer) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } AND b~PurchaseOrderByCustomer IN @lt_PurchaseOrderByCustomer |.
+          when 'PRODUCT'.
+            data(lt_Product) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } AND b~Product IN @lt_Product |.
+          when 'SOLDTOPARTY'.
+            data(lt_SoldToParty) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } AND a~SoldToParty IN @lt_SoldToParty |.
+          when 'ITEMBILLINGINCOMPLETIONSTATUS'.
+            data(lt_ItemBillingIncompletion) = ls_filter_cond-range[].
+             lv_where_cond = |{ lv_where_cond } AND b~ItemBillingIncompletionStatus IN @lt_ItemBillingIncompletion |.
+          when 'ITEMDELIVERYINCOMPLETIONSTATUS'.
+            data(lt_ItemDeliveryIncompletion) = ls_filter_cond-range[].
+            lv_where_cond = |{ lv_where_cond } AND b~ItemDeliveryIncompletionStatus IN @lt_ItemDeliveryIncompletion |.
+        endcase.
+      ENDLOOP.
+
+      "集合排列顺序.
+      DATA lt_abap_sortorder_tab type ABAP_SORTORDER_TAB .
+      DATA ls_abap_sortorder  TYPE abap_sortorder  .
+      DATA lv_descending TYPE string.
+      "排序列表.
+      LOOP AT lt_sort into data(ls_sort).
+        clear ls_abap_sortorder.
+        ls_abap_sortorder-name = ls_sort-element_name.
+        ls_abap_sortorder-descending = ls_sort-descending.
+        APPEND ls_abap_sortorder to lt_abap_sortorder_tab.
+      ENDLOOP.
+      "默认排序方式.
+*      if lt_sort is initial.
+*        ls_abap_sortorder-name = 'SalesOrder'.
+*        ls_abap_sortorder-descending = 'X'.
+*        APPEND ls_abap_sortorder to lt_abap_sortorder_tab.
+*        ls_abap_sortorder-name = 'SalesOrderItem'.
+*        ls_abap_sortorder-descending = ''.
+*        APPEND ls_abap_sortorder to lt_abap_sortorder_tab.
+*      endif.
+
+      "总的记录行数，分页用.
+      data lv_tatal_pages type INT8.
+      "详情页面，至少一行.
+      if lv_top <= 0 .lv_top = 1 . endif.
+      "lv_tatal_pages = lines( lt_data ).
+      """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+      "分页处理，目标是缩小查询范围.
+      "先取的满足条件的数据有多少行.
+      SELECT count( * )
+      FROM
+        I_SalesOrder as a JOIN I_SalesOrderItem as b ON b~SalesOrder = a~SalesOrder
+      where
+        (lv_where_cond)
+      into @lv_tatal_pages.
+
+      SELECT
+        a~SalesOrder,
+        a~TransactionCurrency,
+        b~SalesOrderItem,
+        a~SalesOrganization,
+        b~Plant,
+        a~SalesOrderDate,
+        a~PurchaseOrderByCustomer,
+        b~product,
+        b~ProductGroup,
+        b~MaterialByCustomer,
+        a~SoldToParty,
+        a~\_SoldToParty-CustomerName as CustomerName,
+        b~ItemBillingIncompletionStatus,
+        b~ItemDeliveryIncompletionStatus,
+        b~OrderQuantityUnit,
+        b~OrderQuantity,
+        b~YY1_PMCReplyDate_SDI,
+        b~YY1_PlanDeliveryDate_SDI
+      FROM
+        I_SalesOrder as a JOIN I_SalesOrderItem as b ON b~SalesOrder = a~SalesOrder
+      where
+        (lv_where_cond) "item 对应详情页面
+      order by b~SalesOrder DESCENDING, b~SalesOrderItem ASCENDING "(lv_sortStr)
+      into table @data(lt_SalesOrderItem_tab)
+      UP TO @lv_top ROWS
+      OFFSET @lv_skip.
+
+      SELECT
+        b~SalesOrder,
+        b~SalesOrderItem,
+        b~SalesOrganization,
+        b~Plant,
+        b~SalesOrderDate,
+        b~PurchaseOrderByCustomer,
+        b~product,
+        b~ProductGroup,
+        b~MaterialByCustomer,
+        b~SoldToParty,
+        b~CustomerName,
+        b~ItemBillingIncompletionStatus,
+        b~ItemDeliveryIncompletionStatus,
+        b~OrderQuantityUnit,
+        b~OrderQuantity,
+        b~TransactionCurrency,
+        b~YY1_PMCReplyDate_SDI,
+        b~YY1_PlanDeliveryDate_SDI,
+        c~ProductName,
+        d~ActualDeliveryQuantity,
+        d~DeliveryQuantityUnit,
+        f~TotalNetAmount AS NetAmount,
+        f~TotalBillingQuantity AS BillingQuantity,
+        f~BillingQuantityUnit,
+        k~TotalBillingQuantity as TotalBillingQuantity2,"公司间开票数量.
+        k~BillingQuantityUnit as BillingQuantityUnit2,
+        g~TransactionCurrency as TransactionCurrency2,"公司间开票金额
+        g~TotalNetAmount as TotalNetAmount2,
+        j~ConditionRateValue,
+        j~ConditionQuantity
+      FROM
+        @lt_SalesOrderItem_tab as b
+        left JOIN I_ProductText as c ON c~product = b~product AND c~Language = @sy-langu
+        left join ZDD_GET_SUMdelivery as d on d~ReferenceSDDocument = b~SalesOrder and d~ReferenceSDDocumentItem = b~SalesOrderItem
+        left JOIN ZBILLING_GET_SUMAMOUNT as f on f~SalesDocument = b~SalesOrder
+                  and f~SalesDocumentItem = b~SalesOrderItem and f~BillingDocumentType = 'F2'
+        left JOIN ZBILLING_GET_SUMAMOUNT as k on k~SalesDocument = b~SalesOrder
+                  and f~SalesDocumentItem = b~SalesOrderItem and k~BillingDocumentType = 'IV'
+        left JOIN ZBILLING_GET_SUMAMOUNT as g on g~SalesDocument = b~SalesOrder
+                  and g~SalesDocumentItem = b~SalesOrderItem and g~BillingDocumentType = 'IVS'
+        left join I_SalesOrderItemPricingElement as j on j~ConditionType = 'PPR0'
+                  and j~SalesOrder = b~SalesOrder and j~SalesOrderItem = b~SalesOrderItem
+
+      into table @DATA(lt_data).
+
+      LOOP AT lt_data INTO DATA(ls_data).
+        clear ls_response.
+        MOVE-CORRESPONDING ls_data to ls_response.
+        ls_response-ZSalesTotalAmt      = ls_data-ConditionRateValue * ls_data-OrderQuantity / ls_data-ConditionQuantity.
+        ls_response-ZDeliveryTotalAmt   = ls_data-ConditionRateValue * ls_data-ActualDeliveryQuantity / ls_data-ConditionQuantity.
+        ls_response-ZNotDeliveryQty     = ls_data-OrderQuantity - ls_data-ActualDeliveryQuantity.
+        ls_response-ZNotDeliveryTotalAmt = ls_response-ZSalesTotalAmt - ls_response-ZDeliveryTotalAmt.
+        ls_response-BillingQuantity     = ls_data-BillingQuantity.
+        ls_response-NetAmount           = ls_data-NetAmount.
+        ls_response-ZNotBillingQty      = ls_data-OrderQuantity - ls_response-BillingQuantity.
+        ls_response-ZNotBillingTotalAmt = ls_response-ZSalesTotalAmt - ls_response-NetAmount.
+        ls_response-BillingQuantity2 = ls_data-TotalBillingQuantity2.
+        ls_response-NetAmount2 = ls_data-TotalNetAmount2.
+        APPEND ls_response TO lt_response.
+      ENDLOOP.
+
+*     处理数据分页
+*    paging way to return huge amount of data
+      "按key值排序
+
+      SORT lt_response BY (lt_abap_sortorder_tab).
+*      lv_max_rows = lv_skip + lv_top.
+*      IF lv_skip > 0.
+*        lv_skip = lv_skip + 1.
+*      ENDIF.
+
+*      CLEAR lt_responseout.
+*      if lv_max_rows <= 0 .
+*        lv_max_rows = 1.
+*      endif.
+*      LOOP AT lt_response ASSIGNING FIELD-SYMBOL(<lfs_out_line_item>) FROM lv_skip TO lv_max_rows.
+*        ls_responseout = <lfs_out_line_item>.
+*        APPEND ls_responseout TO lt_responseout.
+*      ENDLOOP.
+
+     " io_response->set_total_number_of_records( lines( lt_responseout ) ).
+      io_response->set_total_number_of_records( lv_tatal_pages ).
+      io_response->set_data( lt_response ).
+    ENDIF.
+
+  ENDMETHOD.
+ENDCLASS.
