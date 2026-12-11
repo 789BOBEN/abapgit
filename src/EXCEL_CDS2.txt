@@ -1,0 +1,92 @@
+@Metadata.layer: #CORE
+annotate entity ZC_SES_EXCEL
+    with 
+{
+@UI.facet: [{
+      id: 'SES',
+      type: #FIELDGROUP_REFERENCE,
+      purpose: #STANDARD,
+      label: 'SES',
+      targetQualifier: 'SESDetails'
+   }]
+  @UI.lineItem: [{ position: 1 }]
+    EndUser;
+//  @UI.lineItem: [{ position: 10 , label: 'SES Number', invocationGrouping: #ISOLATED },
+//  { type: #FOR_ACTION, dataAction: 'createSES', label: 'Process SES' }]
+//  @UI.fieldGroup: [{ position: 10 , label: 'SES Number', qualifier: 'SESDetails' }]
+//    Entrysheet;
+    @UI.lineItem: [{ position: 20 , label: '流水号' }]
+    @UI.fieldGroup: [{ position: 20 , label: '流水号', qualifier: 'SESDetails' }]  
+    UUID;
+    @UI.lineItem: [{ position: 21 , label: '字段1' }]
+    @UI.fieldGroup: [{ position: 21 , label: '字段1', qualifier: 'SESDetails' }]      
+    Filed1;
+    @UI.lineItem: [{ position: 22 , label: '字段2' }]
+    @UI.fieldGroup: [{ position: 22 , label: '字段2', qualifier: 'SESDetails' }]  
+    Filed2;
+    @UI.lineItem: [{ position: 23 , label: '字段3' }]
+    @UI.fieldGroup: [{ position: 23 , label: '字段3', qualifier: 'SESDetails' }]  
+    Filed3;
+    @UI.lineItem: [{ position: 24 , label: '字段4' }]
+    @UI.fieldGroup: [{ position: 24 , label: '字段4', qualifier: 'SESDetails' }]  
+    Filed4;
+    @UI.lineItem: [{ position: 25 , label: '字段5' }]
+    @UI.fieldGroup: [{ position: 25 , label: '字段5', qualifier: 'SESDetails' }]  
+    Filed5;
+    @UI.lineItem: [{ position: 26 , label: '字段6' }]
+    @UI.fieldGroup: [{ position: 26 , label: '字段6', qualifier: 'SESDetails' }]  
+    Filed6;
+    @UI.lineItem: [{ position: 27 , label: '字段7' }]
+    @UI.fieldGroup: [{ position: 27 , label: '字段7', qualifier: 'SESDetails' }]  
+    Filed7;
+    @UI.lineItem: [{ position: 28 , label: '字段8' }]
+    @UI.fieldGroup: [{ position: 28 , label: '字段8', qualifier: 'SESDetails' }]  
+    Filed8;
+    @UI.lineItem: [{ position: 29 , label: '字段9' }]
+    @UI.fieldGroup: [{ position: 29 , label: '字段9', qualifier: 'SESDetails' }]  
+    Filed9;
+    @UI.lineItem: [{ position: 30 , label: '字段10' }]
+    @UI.fieldGroup: [{ position: 30 , label: '字段10', qualifier: 'SESDetails' }]      
+    Filed10;
+    @UI.lineItem: [{ position: 31 , label: '字段11' }]
+    @UI.fieldGroup: [{ position: 31 , label: '字段11', qualifier: 'SESDetails' }]  
+    Filed11;
+    @UI.lineItem: [{ position: 32 , label: '字段12' }]
+    @UI.fieldGroup: [{ position: 32 , label: '字段12', qualifier: 'SESDetails' }]  
+    Filed12;
+    @UI.lineItem: [{ position: 33 , label: '字段13' }]
+    @UI.fieldGroup: [{ position: 33 , label: '字段13', qualifier: 'SESDetails' }]  
+    Filed13;
+    @UI.lineItem: [{ position: 34 , label: '字段14' }]
+    @UI.fieldGroup: [{ position: 34 , label: '字段14', qualifier: 'SESDetails' }]  
+    Filed14;
+    @UI.lineItem: [{ position: 35 , label: '字段15' }]
+    @UI.fieldGroup: [{ position: 35 , label: '字段15', qualifier: 'SESDetails' }]  
+    Filed15;
+    @UI.lineItem: [{ position: 36 , label: '字段16' }]
+    @UI.fieldGroup: [{ position: 36 , label: '字段16', qualifier: 'SESDetails' }]  
+    Filed16;
+    @UI.lineItem: [{ position: 37 , label: '字段17' }]
+    @UI.fieldGroup: [{ position: 37 , label: '字段17', qualifier: 'SESDetails' }]  
+    Filed17;
+    @UI.lineItem: [{ position: 38 , label: '字段18' }]
+    @UI.fieldGroup: [{ position: 38 , label: '字段18', qualifier: 'SESDetails' }]  
+    Filed18;
+    @UI.lineItem: [{ position: 39 , label: '字段19' }]
+    @UI.fieldGroup: [{ position: 39 , label: '关键字段19', qualifier: 'SESDetails' }]  
+    Filed19;
+    @UI.lineItem: [{ position: 40 , label: '字段20' }]
+    @UI.fieldGroup: [{ position: 40 , label: '字段20', qualifier: 'SESDetails' }]  
+    Filed20;
+    @UI.lineItem: [{ position: 100 , label: '报错' , hidden: true}]
+    @UI.fieldGroup: [{ position: 100 , label: '报错' , hidden: true}]
+    Error;
+    @UI.lineItem: [{ position: 110 , label: '错误信息' }]
+    @UI.fieldGroup: [{ position: 110 , label: '错误信息', qualifier: 'SESDetails' }]
+    ErrorMessage;
+//    @UI.lineItem: [{ position: 20 , label: '关键字段1' }]
+//    @UI.fieldGroup: [{ position: 20 , label: '关键字段1', qualifier: 'SESDetails' }]  
+//    /* Associations */
+//    _ses_file;
+    
+}

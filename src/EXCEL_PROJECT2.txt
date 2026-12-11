@@ -1,0 +1,34 @@
+@EndUserText.label: 'Consumption View for Ses Excel Data'
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@Metadata.allowExtensions: true 
+define view entity ZC_SES_EXCEL 
+    as projection on zi_ses_excel
+{
+    key EndUser,
+    key Entrysheet,
+    key UUID,
+    Filed1,
+    Filed2,
+    Filed3,
+    Filed4,
+    Filed5,
+    Filed6,
+    Filed7,
+    Filed8,
+    Filed9,
+    Filed10,
+    Filed11,
+    Filed12,
+    Filed13,
+    Filed14,
+    Filed15,
+    Filed16,
+    Filed17,
+    Filed18,
+    Filed19,
+    Filed20,
+    Error,
+    ErrorMessage,
+    /* Associations */
+      _ses_file : redirected to parent ZC_SES_PARENT
+}

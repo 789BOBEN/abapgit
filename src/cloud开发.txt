@@ -1,0 +1,30 @@
+1.
+必须将所有开发对象分配到包。包本身会分配给软件组件。SAP 提供以下软件组件：
+ZLOCAL
+
+ZCUSTOM_DEVELOPMENT
+
+分配给软件组件 ZCUSTOM_DEVELOPMENT 的对象可以导入到测试和生产系统中。无法导入分配给 ZLOCAL 软件组件的对象。有关软件组件和包的详细信息，请参阅软件组件和包。
+实施自定义代码时，您应该遵循有关数据库表中客户端列使用的开发人员指南。请参阅开发人员指导原则。
+
+您还可以在启动器开发租户中实施自定义 ABAP 代码。在 启动器开发租户中创建的开发对象无法导入到测试和生产租户中。但是，您可以使用 abapGit 插件将开发对象从启动器开发租户传输到开发租户。有关详细信息，请参阅使用 abapGit。
+ 备注
+启动开发租户随 ZLOCAL 包和软件组件一起提供，但不包括 ZCUSTOM_DEVELOPMENT 包和软件组件。因此，您无法使用工作台请求和导入软件集合应用将开发对象从启动器开发租户传输到测试或生产租户。但是，您可以从启动器开发租户导出开发对象，并使用 abapGit 插件将其导入到开发租户中。软件组件和包
+
+2.
+We found the issue. This was a silly mistake. The URL of the destination we used,
+was the one targeting Customizing tenant of our system.. 
+It should be the URL of the Development tenant
+
+3.使用adobe LiveCycle Designer开发表单，添加DataConnectin,在data view页签右键-》New Data Connection-》XML Schema
+->选择xsd文件（包含了数据结构，如SO：SD_SLS_ORDER_CONFIRM_E.xsd）->登录SAP cloud系统----》进入自定义字段APP-》搜索业务模块对应的字段
+----->点击任意一个字段进去-----》点击表单模板页签（打印模板都在这里）-----》点击对应打印模版进去-----》在原始语言那里点击下载按钮
+-----》模板下载完成后生成ZIP---->解压后有数据结构模版xsd和表单内容格式模版xdp(如SO:SD_SLS_ORDER_CONFIRM_E.xdp)
+----->xsd是data connection文件XML Schema File,xdp是adobe编辑文件
+
+4.btp下载以及创建账户https://cockpit.hanatrial.ondemand.com/trial/#/home/trial
+
+5.基于CDS开发报表，有2种方式：
+  a.define view entity 的CDS，在此里面写SQL语句，根据注解指定查询条件，列的显示方式等，然后再定义服务，发布服务
+  b.define root custom entity的CDS，只定义了数据类型，不能写SQL语句，@ObjectModel.query.implementedBy: 'ABAP:ZCLSD001'，定义实现类
+	ZCLSD001，在ADT里面写代码，定义metadata extesions,定义服务，发布服务,要建立IAM,业务目录等

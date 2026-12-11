@@ -1,0 +1,181 @@
+@Metadata.layer: #CORE
+annotate entity ZGYPPC001 with
+{
+
+  @Search.defaultSearchElement: true
+  @EndUserText.label: '根物料'//选择字段文本
+  @UI.selectionField: [{ position : 10 }]//选择字段位置
+  @UI.lineItem: [ { position: 10 , label: '根物料' } ]//报表行项目属性
+  BOMHdrRootMatlHierNode;
+
+  @UI.lineItem: [ { position: 11 , label: '根物料描述' } ] //报表行项目属性
+  MaterialName;
+
+  @EndUserText.label: '工厂'
+  @UI.selectionField: [{ position : 20 }]//选择字段位置
+  @UI.lineItem: [ { position: 20 , label: '工厂' } ]//报表行项目属性
+  Plant;
+
+  // 纯输出字段---->
+  //  @EndUserText.label: '根物料清单号'
+  @UI.lineItem: [ { position: 30 , label: '根物料清单号' } ] //报表行项目属性
+  BillOfMaterialRoot;
+
+  //  @EndUserText.label: '基本计量单位'
+  @UI.lineItem: [ { position: 40 , label: '基本计量单位' } ] //报表行项目属性
+  BOMHeaderBaseUnit;
+
+  //  @EndUserText.label: '有效起始日期'
+  @UI.lineItem: [ { position: 50 , label: '有效起始日期' } ] //报表行项目属性
+  HeaderValidityStartDate;
+
+  //  @EndUserText.label: '有效截止日期'
+  @UI.lineItem: [ { position: 60 , label: '有效截止日期' } ] //报表行项目属性
+  HeaderValidityEndDate;
+
+  //  @EndUserText.label: '上层物料'
+  @UI.lineItem: [ { position: 70 , label: '上层物料' } ] //报表行项目属性
+  BOMHdrMatlHierNode;
+
+  //  @EndUserText.label: 'BOM层级'//（在第n-1层）
+  @UI.lineItem: [ { position: 80 , label: 'BOM层级' } ] //报表行项目属性
+  ExplodeBOMLevelValue;
+
+  //  @EndUserText.label: '路径层级'
+  @UI.lineItem: [ { position: 90 , label: '路径层级' } ] //报表行项目属性
+  PathToPredecessorBOMValue;
+
+  //  @EndUserText.label: '项目编号'
+  @UI.lineItem: [ { position: 100 , label: '项目编号' } ] //报表行项目属性
+  BillOfMaterialItemNumber;
+
+  //  @EndUserText.label: '组件所属物料清单号'
+  @UI.lineItem: [ { position: 110 , label: '组件所属物料清单号' } ] //报表行项目属性
+  BillOfMaterial;
+
+
+  //  @EndUserText.label: '工厂名称'
+  @UI.lineItem: [ { position: 120 , label: '工厂名称' } ] //报表行项目属性
+  PlantName;
+
+  //  @EndUserText.label: '组件'
+  @UI.lineItem: [ { position: 130 , label: '组件' } ] //报表行项目属性
+  BillOfMaterialComponent;
+
+  //  @EndUserText.label: '组件计量单位'
+  @UI.lineItem: [ { position: 140 , label: '组件计量单位' } ] //报表行项目属性
+  BillOfMaterialItemUnit;
+
+  //  @EndUserText.label: '组件数量（组件计量单位）'
+  @UI.lineItem: [ { position: 150 , label: '组件数量（组件计量单位）' } ] //报表行项目属性
+  ComponentQuantityInCompUoM;
+
+  //  @EndUserText.label: '组件描述'
+  @UI.lineItem: [ { position: 160 , label: '组件描述' } ] //报表行项目属性
+  ComponentDescription;
+
+  //  @EndUserText.label: '组件物料类型'
+  @UI.lineItem: [ { position: 170 , label: '组件物料类型' } ] //报表行项目属性
+  MaterialType;
+
+  //  @EndUserText.label: '创建日期'
+  @UI.lineItem: [ { position: 180 , label: '创建日期' } ] //报表行项目属性
+  RecordCreationDate;
+
+  //  @EndUserText.label: '创建者'
+  @UI.lineItem: [ { position: 190 , label: '创建者' } ] //报表行项目属性
+  CreatedByUser;
+
+  //  @EndUserText.label: '行项目类别'
+  @UI.lineItem: [ { position: 200 , label: '行项目类别' } ] //报表行项目属性
+  BillOfMaterialItemCategory;
+
+  //  @EndUserText.label: '物料组'
+  @UI.lineItem: [ { position: 210 , label: '物料组' } ] //报表行项目属性
+  MaterialGroup;
+
+  //  @EndUserText.label: '组件有效期起'
+  @UI.lineItem: [ { position: 220 , label: '组件有效期起' } ] //报表行项目属性
+  ValidityStartDate;
+
+  //  @EndUserText.label: '组件有效期止'
+  @UI.lineItem: [ { position: 230 , label: '组件有效期止' } ] //报表行项目属性
+  ValidityEndDate;
+
+  @EndUserText.label: '组件对应物料清单号'
+  @UI.lineItem: [ { position: 240 , label: '组件对应物料清单号' } ]//报表行项目属性
+  NextLevelBillOfMaterial;
+
+  @EndUserText.label: '行号'
+  @UI.lineItem: [ { position: 250 , label: '行号' } ]//报表行项目属性
+  RowIndex;
+
+  //  @EndUserText.label: '维护状态'
+  @UI.lineItem: [ { position: 260 , label: '维护状态' } ] //报表行项目属性
+  CompleteMaintStatus;
+
+  //  @EndUserText.label: 'BOM层级'//（在第n-1层）
+  @UI.lineItem: [ { position: 270 , label: 'BOM层级' } ] //报表行项目属性
+  LowLevelCode;
+
+  //  @EndUserText.label: '组件物料描述'
+  //@UI.lineItem: [ { position: 280 , label: '组件物料描述' } ] //报表行项目属性
+  //ObjectDescription;
+
+  //  @UI.lineItem: [ { position: 280 , label: '根物料描述' } ] //报表行项目属性
+  //  MaterialName;
+
+  //  @EndUserText.label: '利润中心'
+  //  ProfitCenter;
+
+  //  @EndUserText.label: '行号'
+  @UI.lineItem: [ { position: 290 , label: '行号' } ] //报表行项目属性
+  BillOfMaterialItemIndex;
+  // <----纯输出字段
+
+  //  @EndUserText.label: '根物料旧编码'
+  ////  @UI.selectionField: [{ position : 30 }]//选择字段位置
+  //  @UI.lineItem: [ { position: 300 , label: '根物料旧编码' } ]//报表行项目属性
+  //  ProductOldID1;
+
+  //  @EndUserText.label: '根物料图号'
+  ////  @UI.selectionField: [{ position : 40 }]//选择字段位置
+  //  @UI.lineItem: [ { position: 310 , label: '根物料图号' } ]//报表行项目属性
+  //  ProductDocumentNumber1;
+
+
+  @Consumption.filter.defaultValue:'1'//过滤器默认值
+  @Consumption.filter.mandatory: true //必填
+  @EndUserText.label: '物料清单的用途'
+  @UI.selectionField: [{ position : 50 }]//选择字段位置
+  @UI.lineItem: [ { position: 320 , label: '物料清单的用途' } ] //报表行项目属性
+  BillOfMaterialVariantUsage;
+
+  //  @UI.lineItem: [ { position: 330 , label: '组件物料旧编码' } ] //报表行项目属性
+  //  ProductOldID2;
+  //
+  //  @UI.lineItem: [ { position: 340 , label: '组件物料图号' } ] //报表行项目属性
+  //  ProductDocumentNumber2;
+
+  @UI.lineItem: [ { position: 350 , label: '组件生产相关' } ] //报表行项目属性
+  BOMItemIsProductionRelevant;
+
+  @UI.lineItem: [ { position: 360 , label: '组件销售相关' } ] //报表行项目属性
+  BOMItemIsSalesRelevant;
+
+  @UI.lineItem: [ { position: 370 , label: '组件成本相关' } ] //报表行项目属性
+  BOMItemIsCostingRelevant;
+
+  @UI.lineItem: [ { position: 380 , label: '当前库存' } ] //报表行项目属性
+  currentstock;
+
+  @UI.lineItem: [ { position: 390 , label: '预留库存' } ] //报表行项目属性
+  presavestock;
+
+  @UI.lineItem: [ { position: 400 , label: '计划库存' } ] //报表行项目属性
+  planstock;
+
+  @UI.lineItem: [ { position: 410 , label: '可用库存' } ] //报表行项目属性
+  availablestock;
+
+}

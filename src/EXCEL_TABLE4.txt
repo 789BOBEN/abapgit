@@ -1,0 +1,26 @@
+@EndUserText.label : '用户文件表'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zxrtdb0001 {
+
+  key client            : abap.clnt not null;
+  key end_user          : uname not null;
+  status                : abap.char(1);
+  attachment            : abap.rawstring(900000);
+  mimetype              : abap.char(128);
+  filename              : abap.char(128);
+  uploadfile            : abap.rawstring(900000);
+  uploadmimetype        : abap.char(128);
+  uploadfilename        : abap.char(128);
+  filetype              : zde_file_type;
+  filednumber           : zde_filed_number;
+  message               : abap.char(255);
+  local_created_by      : abp_creation_user;
+  local_created_at      : abp_creation_tstmpl;
+  local_last_changed_by : abp_locinst_lastchange_user;
+  local_last_changed_at : abp_locinst_lastchange_tstmpl;
+  last_changed_at       : abp_lastchange_tstmpl;
+
+}

@@ -1,0 +1,71 @@
+managed implementation in class zbp_i_ses_parent unique;
+//strict ( 2 );
+strict;
+with draft;
+define behavior for zi_ses_parent alias File
+persistent table zxrtdb0001
+lock master
+total etag end_user
+draft table zxrtdb0001_D
+authorization master ( instance )
+etag master end_user
+{
+  create;
+  update;
+  delete;
+
+//  action ( features : instance ) uploadExcelData2  result  [0..*]  $self;
+
+  association _ses_excel { create; with draft; }
+
+  // Logic to trigger action uploadExcelData
+  determination fields on modify { field Filename ; }
+
+  // Logic to upadte the upload file type
+  determination set_type on modify { update; field FileType ; }
+
+    // Logic to upadte the upload filed number
+  determination set_number on modify { update;  field FiledNumber ; }
+
+  // check upload before maintain file type and filed number
+  validation checkInputSave on save  { field FiledNumber,FileType; }
+
+  // Logic to save to database table
+  determination SaveExcelDate on save { field Attachment;}
+
+  // Logic to download file from template
+  determination UploadExcelFile on modify {  field UploadFile; }
+//  determination uploadExcelData on modify {  field UploadFile; }
+
+  // Logic to Save Excel file that uploaded from user
+  determination SaveExcelFileByUser on save {field UploadFile,FileType;}
+
+   // Logic to convert uploaded excel into internal table and save to the child entity is written here
+  action ( features : instance ) uploadExcelData  result  [1] $self;
+
+  draft action Edit ;
+  draft action Activate;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare
+  {
+  validation checkInputSave;
+  determination SaveExcelDate;
+  determination SaveExcelFileByUser;
+  }
+}
+
+define behavior for zi_ses_excel alias ExcelData
+persistent table zxrtdb0001_e
+lock dependent by _ses_file
+draft table zxrtdb0001_ed
+authorization dependent by _ses_file
+etag master uuid
+{
+  update;
+  delete;
+  field ( readonly ) ENDUSER;
+  association _ses_file { with draft; }
+  // Logic to process the uploaded data from excel
+  action createSES result [1] $self;
+}

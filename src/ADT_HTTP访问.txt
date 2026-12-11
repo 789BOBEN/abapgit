@@ -1,0 +1,100 @@
+CLASS ztest_api DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+
+    INTERFACES if_oo_adt_classrun .
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+
+CLASS ZTEST_API IMPLEMENTATION.
+
+
+  METHOD if_oo_adt_classrun~main.
+
+    DATA lc_comm_scenario(30)       TYPE c VALUE 'ZCS_SDR0009'.
+    DATA lc_comm_system_id(60)      TYPE c VALUE 'API_TEST'.
+    DATA lc_service_id(40)          TYPE c VALUE 'ZOS_SDR0009_REST'.
+    DATA lv_conditionrecords(10)    TYPE c.
+    DATA lv_material                TYPE matnr.
+    TYPES:BEGIN OF t_res_id2,
+            conditionrecord TYPE string,
+            material        TYPE string,
+          END OF t_res_id2.
+    TYPES:BEGIN OF t_res_id1,
+            results TYPE STANDARD TABLE OF t_res_id2 WITH DEFAULT KEY,
+          END OF t_res_id1.
+    TYPES:BEGIN OF t_res,
+            d TYPE t_res_id1,
+          END OF t_res.
+
+    "输出
+    DATA: e_data                tYPE kunnr,
+          e_return              TYPE string.
+
+    "输入
+    DATA: i_salesorganization   TYPE vkorg,
+          i_distributionchannel TYPE vtweg,
+          i_customer            TYPE kunnr,
+          i_material            type matnr,
+          i_conditiontype       TYPE char4  .
+
+      DATA lv_payload TYPE string."请求参数.
+      DATA lv_data TYPE t_res.
+    CLEAR e_data.
+    IF i_salesorganization IS NOT INITIAL OR i_distributionchannel IS NOT INITIAL OR i_customer IS NOT INITIAL  .
+
+      TRY.
+          DATA(lo_url_destination) = cl_http_destination_provider=>create_by_comm_arrangement(
+            comm_scenario = lc_comm_scenario
+            service_id     = lc_service_id
+            comm_system_id = lc_comm_system_id
+            ).
+
+          DATA(http_client) = cl_web_http_client_manager=>create_by_http_destination( lo_url_destination ).
+
+          DATA(req) = http_client->get_http_request(  ).
+
+          req->set_header_field( i_name = 'Content-type' i_value = 'application/json; charset=UTF-8' ).
+          req->set_header_field( i_name = 'Accept' i_value = 'application/json' ).
+          IF i_material IS NOT INITIAL.
+            req->set_query( |$filter=Customer eq '{ i_customer }' and Material eq '{ i_material }' and SalesOrganization eq '{ i_salesorganization }' and DistributionChannel eq '{ i_distributionchannel }' and ConditionType eq '{ i_conditiontype }'| ).
+          ELSE.
+          req->set_query( |$filter=Customer eq '{ i_customer }' and SalesOrganization eq '{ i_salesorganization }' and DistributionChannel eq '{ i_distributionchannel }' and ConditionType eq '{ i_conditiontype }'| ).
+          ENDIF.
+          req->set_text( lv_payload ).
+
+          DATA(lo_response) = http_client->execute( if_web_http_client=>get ).
+
+          DATA(lv_status) = lo_response->get_status(  ).
+          IF lv_status-code <> '200'.
+            e_return = lv_status-reason.
+          ELSE.
+            e_return = lv_status-reason.
+          ENDIF.
+
+          DATA(lv_input) = lo_response->get_text( ).
+
+          /ui2/cl_json=>deserialize( EXPORTING json        = lv_input
+                                      pretty_name = 'L'
+                            CHANGING  data        = lv_data ).
+          IF lv_data IS NOT INITIAL.
+            LOOP AT lv_data-d-results INTO DATA(ls_data).
+              e_data           = ls_data-conditionrecord.
+            ENDLOOP.
+          ENDIF.
+        CATCH cx_root INTO DATA(e).
+
+          DATA(error) = e->get_longtext( ).
+
+          e_return = error.
+      ENDTRY.
+    ENDIF.
+
+  ENDMETHOD.
+ENDCLASS.

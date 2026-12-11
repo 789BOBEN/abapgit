@@ -1,0 +1,461 @@
+CLASS lhc_zcd_ppr002 DEFINITION INHERITING FROM cl_abap_behavior_handler .
+  PRIVATE SECTION.
+
+    METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
+      keys REQUEST requested_authorizations FOR zcd_ppr002 RESULT result.
+
+    METHODS read FOR READ
+       keys FOR READ zcd_ppr002 RESULT result.
+
+    METHODS lock FOR LOCK
+       keys FOR LOCK zcd_ppr002.
+
+
+    METHODS delete FOR MODIFY
+       keys FOR DELETE zcd_ppr002.
+    METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
+      REQUEST requested_authorizations FOR zcd_ppr002 RESULT result.
+
+    METHODS create FOR MODIFY
+       entities FOR CREATE zcd_ppr002.
+
+    METHODS update FOR MODIFY
+       entities FOR UPDATE zcd_ppr002.
+    METHODS componentupdate FOR MODIFY
+      keys FOR ACTION zcd_ppr002~componentupdate RESULT result.
+
+    METHODS patch_component_material_api
+      IMPORTING iv_reservation             TYPE rsnum
+                iv_reservation_item        TYPE rspos
+                iv_reservation_record_type TYPE rsart
+                iv_material                TYPE matnr
+      EXPORTING ev_error                   TYPE string.
+    METHODS patch_component_material_boi
+      IMPORTING iv_reservation             TYPE rsnum
+                iv_reservation_item        TYPE rspos
+                iv_reservation_record_type TYPE rsart
+                iv_material                TYPE matnr
+      EXPORTING ev_error                   TYPE string.
+
+ENDCLASS.
+
+CLASS lhc_zcd_ppr002 IMPLEMENTATION.
+
+  METHOD get_instance_authorizations.
+  ENDMETHOD.
+
+  METHOD read.
+  ENDMETHOD.
+
+  METHOD lock.
+  ENDMETHOD.
+
+
+
+
+
+  METHOD delete.
+  ENDMETHOD.
+
+  METHOD get_global_authorizations.
+  ENDMETHOD.
+
+  METHOD create.
+  ENDMETHOD.
+
+  METHOD update.
+  ENDMETHOD.
+
+
+  METHOD componentupdate.
+
+    " ---------- 1. 读取要处理的行项目字段 ----------
+    READ ENTITIES OF zcd_ppr002 IN LOCAL MODE
+      ENTITY zcd_ppr002
+        ALL FIELDS
+        WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_items)
+      FAILED DATA(lt_failed)
+      REPORTED DATA(lt_reported).
+
+    " ---------- 2. 逐条调 PATCH，结果写回 ProcessResult ----------
+    DATA lv_err TYPE string.
+    DATA lv_suc TYPE string.
+    LOOP AT keys INTO DATA(ls_item).
+      lv_suc = | 生产工单：{ ls_item-productionorder }的旧物料{ ls_item-material_old }已经替换成{ ls_item-material_new }了; |.
+      patch_component_material_api(
+        EXPORTING
+          iv_reservation             = ls_item-reservation
+          iv_reservation_item        = ls_item-reservationitem
+          iv_reservation_record_type = ls_item-reservationrecordtype
+          iv_material                = ls_item-material_new
+        IMPORTING
+          ev_error = lv_err ).
+*      patch_component_material_boi(
+*        EXPORTING
+*          iv_reservation             = ls_item-reservation
+*          iv_reservation_item        = ls_item-reservationitem
+*          iv_reservation_record_type = ls_item-reservationrecordtype
+*          iv_material                = ls_item-material_new
+*        IMPORTING
+*          ev_error = lv_err ).
+      APPEND VALUE #(
+
+            %msg = me->new_message(
+             id = 'MESSAGE'
+             number = COND #( WHEN lv_err IS INITIAL THEN '200'
+                                                 ELSE '400' )
+             severity = COND #( WHEN lv_err IS INITIAL THEN ms-information
+                                                 ELSE ms-warning )
+              v4 = COND #( WHEN lv_err IS INITIAL THEN lv_suc
+                                                 ELSE lv_err )
+        ) ) TO reported-zcd_ppr002.
+
+    ENDLOOP.
+
+    "自动刷新一下更新的列表数据
+*    DATA lt_udp TYPE TABLE FOR DELETE zcd_ppr002.
+*    DATA ls_udp LIKE LINE OF lt_udp.
+*    MOVE-CORRESPONDING ls_item to ls_udp.
+*    DELETE FROM  zcd_ppr002  .
+
+  ENDMETHOD.
+
+  METHOD patch_component_material_api.
+
+    " 局部类型：解析 OData 错误响应 JSON，提取 error.message.value
+    TYPES: BEGIN OF ty_error_message,
+             lang  TYPE string,
+             value TYPE string,
+           END OF ty_error_message.
+    TYPES: BEGIN OF ty_odata_error,
+             code    TYPE string,
+             message TYPE ty_error_message,
+           END OF ty_odata_error.
+    TYPES: BEGIN OF ty_error_response,
+             error TYPE ty_odata_error,
+           END OF ty_error_response.
+
+
+    DATA lo_http_client TYPE REF TO if_web_http_client.
+    DATA lv_path        TYPE string.
+    DATA lv_csrf        TYPE string.
+    DATA lv_etag        TYPE string.
+    DATA lv_body        TYPE string.
+
+    ev_error = ''.
+
+    " ---------- 拼 key URL（单引号编码 %27） ----------
+    lv_path = |/sap/opu/odata/sap/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderComponent_4(Reservation=%27{ iv_reservation }%27,ReservationItem=%27{ iv_reservation_item }%27,ReservationRecordType=%27{ iv_reservation_record_type }%27)|.
+
+    TRY.
+        DATA(lo_destination) = cl_http_destination_provider=>create_by_url(
+                          i_url = 'https://my200160-api.s4hana.sapcloud.cn'
+                           ).
+        lo_http_client = cl_web_http_client_manager=>create_by_http_destination( lo_destination ).
+
+        lo_http_client->get_http_request( )->set_authorization_basic(
+            i_username = 'API_USER1'
+            i_password = 'x()\RM}nz7Dj69lyYwvZ2gea8HPLc#=8%ejEGTNs' ).
+
+        " ---------- 第一步：GET 拿 CSRF + ETag ----------
+        DATA(lo_req) = lo_http_client->get_http_request( ).
+        lo_req->set_uri_path( i_uri_path = lv_path ).
+        lo_req->set_header_field( i_name = 'X-CSRF-TOKEN' i_value = 'fetch' ).
+        lo_req->set_header_field( i_name = 'Accept'       i_value = 'application/json' ).
+
+        DATA(lo_get_resp) = lo_http_client->execute( if_web_http_client=>get ).
+
+        IF lo_get_resp->get_status( )-code <> '200'.
+          ev_error = |GET 失败: { lo_get_resp->get_status( )-code } - { lo_get_resp->get_text( ) }|.
+          RETURN.
+        ENDIF.
+
+        lv_csrf = lo_get_resp->get_header_field( 'x-csrf-token' ).
+        lv_etag = lo_get_resp->get_header_field( 'etag' ).
+
+        IF lv_csrf IS INITIAL OR lv_etag IS INITIAL.
+          ev_error = '未获取到 CSRF token 或 ETag'.
+          RETURN.
+        ENDIF.
+
+        " ---------- 第二步：PATCH 改物料（body 只放 Material） ----------
+*        lv_body = `{ "material": "` && iv_material && `" }`.
+        lv_body = `{"Material":"` && iv_material && `"}`.
+
+        lo_req = lo_http_client->get_http_request( ).
+        lo_req->set_uri_path( i_uri_path = lv_path ).
+        lo_req->set_header_field( i_name = 'X-CSRF-TOKEN' i_value = lv_csrf ).
+        lo_req->set_header_field( i_name = 'If-Match'     i_value = lv_etag ).
+        lo_req->set_header_field( i_name = 'Content-Type' i_value = 'application/json; charset=UTF-8' ).
+        lo_req->set_header_field( i_name = 'Accept'       i_value = 'application/json' ).
+        lo_req->set_text( lv_body ).
+
+        DATA(lo_patch_resp) = lo_http_client->execute( if_web_http_client=>patch ).
+
+        DATA(lv_status) = lo_patch_resp->get_status( ).
+        IF lv_status-code <> '204' AND lv_status-code <> '200'.
+          DATA(lv_resp_text) = lo_patch_resp->get_text( ).
+          DATA ls_error_response TYPE ty_error_response.
+
+          CLEAR ls_error_response.
+          TRY.
+              /ui2/cl_json=>deserialize(
+                EXPORTING json = lv_resp_text
+                CHANGING  data = ls_error_response ).
+
+              IF ls_error_response-error-message-value IS NOT INITIAL.
+                ev_error = |失败：{ ls_error_response-error-message-value }|.
+              ELSE.
+                ev_error = |失败：{ lv_status-code } - { lv_status-reason } - { lv_resp_text }|.
+              ENDIF.
+            CATCH cx_root.
+              ev_error = |失败：{ lv_status-code } - { lv_status-reason } - { lv_resp_text }|.
+          ENDTRY.
+          RETURN.
+        ENDIF.
+
+      CATCH cx_root INTO DATA(e).
+        ev_error = e->get_longtext( ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD patch_component_material_boi.
+    MODIFY ENTITIES OF i_productionordertp
+    ENTITY productionordercomponent
+    UPDATE FIELDS ( material )
+    WITH VALUE #(
+    (
+    %key-reservation = '0000003875'
+    %key-reservationitem = '0001'
+    %key-reservationrecordtype = ''
+    %data-material = 'W141169999017'
+    )
+    )
+    FAILED DATA(failed)
+    REPORTED DATA(reported)
+    MAPPED DATA(mapped).
+
+    IF failed IS NOT INITIAL.
+      " No errors occurred
+      ev_error = '更新失败!'.
+*      RESPONSES
+*      FAILED DATA(failed_commit)
+*      REPORTED DATA(reported_commit).
+    ELSE.
+*        cl_abap_behaviour_saver_failed=>raise_failed(ev_error = '更新物料失败').
+*      ROLLBACK ENTITIES.
+    ENDIF.
+  ENDMETHOD.
+
+
+ENDCLASS.
+
+CLASS lsc_zcd_ppr002 DEFINITION INHERITING FROM cl_abap_behavior_saver.
+  PROTECTED SECTION.
+
+    METHODS finalize REDEFINITION.
+
+    METHODS check_before_save REDEFINITION.
+
+    METHODS save REDEFINITION.
+
+    METHODS cleanup REDEFINITION.
+
+    METHODS cleanup_finalize REDEFINITION.
+
+ENDCLASS.
+
+CLASS lsc_zcd_ppr002 IMPLEMENTATION.
+
+  METHOD finalize.
+  ENDMETHOD.
+
+  METHOD check_before_save.
+  ENDMETHOD.
+
+  METHOD save.
+  ENDMETHOD.
+
+  METHOD cleanup.
+  ENDMETHOD.
+
+  METHOD cleanup_finalize.
+  ENDMETHOD.
+
+ENDCLASS.
+
+、、、、、、、、、、、、、、、、、、、、、、
+CLASS zcl_ppr002 DEFINITION INHERITING FROM cx_rap_query_provider
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+
+    INTERFACES if_rap_query_provider .
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+
+CLASS zcl_ppr002 IMPLEMENTATION.
+
+
+  METHOD if_rap_query_provider~select.
+    IF io_request->is_data_requested( ).
+
+
+      DATA lv_error TYPE string.
+      "custom entity 作为输出结构
+      DATA:
+        lt_response    TYPE TABLE OF zcd_ppr002,
+        ls_response    LIKE LINE OF lt_response,
+        lt_responseout LIKE lt_response,
+        ls_responseout LIKE LINE OF lt_responseout
+        .
+      DATA lo_uuid TYPE REF TO if_system_uuid.
+      DATA lv_uuid_x16 TYPE sysuuid_x16. " raw(16) -> data element GUID
+
+      "获取分页参数
+      DATA(lv_top)           = io_request->get_paging( )->get_page_size( ).
+      DATA(lv_skip)          = io_request->get_paging( )->get_offset( ).
+      DATA(lv_max_rows) = COND #( WHEN lv_top = if_rap_query_paging=>page_size_unlimited THEN 0
+                                  ELSE lv_top ).
+
+*      DATA(lt_clause)      = io_request->get_filter( )->get_as_ranges( ).
+      DATA(lt_parameter)     = io_request->get_parameters( ).
+      DATA(lt_fields)        = io_request->get_requested_elements( ).
+      DATA(lt_sort)          = io_request->get_sort_elements( ).
+
+
+      "获取客户的查询条件
+      TRY.
+          DATA(lt_filter_cond) = io_request->get_filter( )->get_as_ranges( ).
+        CATCH cx_rap_query_filter_no_range INTO DATA(lx_no_sel_option).
+      ENDTRY.
+      "获取数据
+      LOOP AT lt_filter_cond INTO DATA(ls_filter_cond).
+        IF  ls_filter_cond-name = 'WERKS'.
+          DATA(lt_werks) = ls_filter_cond-range[].
+        ENDIF.
+        IF  ls_filter_cond-name = 'PRODUCTIONORDER'.
+          DATA(lt_productionorder) = ls_filter_cond-range[].
+        ENDIF.
+        IF  ls_filter_cond-name = 'MATERIAL_NEW'.
+          DATA(lt_material_new) = ls_filter_cond-range[].
+        ENDIF.
+        IF  ls_filter_cond-name = 'MATERIAL_OLD'.
+          DATA(lt_material_old) = ls_filter_cond-range[].
+        ENDIF.
+      ENDLOOP.
+      TYPES: BEGIN OF ty_range_option,
+               sign   TYPE c LENGTH 1,
+               option TYPE c LENGTH 2,
+               low    TYPE string,
+               high   TYPE string,
+             END OF ty_range_option.
+      DATA lt_conditionrecord TYPE STANDARD TABLE OF ty_range_option WITH EMPTY KEY.
+      DATA ls_conditionrecord TYPE ty_range_option.
+      DATA lv_conditionrecord(10) TYPE c .
+
+      "1.校验输入的替换物料和被替物料
+      SELECT
+          SINGLE
+          baseunit,
+          producttype
+          FROM i_product
+			WHERE product IN @lt_material_new
+			INTO @DATA(ls_productn).
+      		SELECT
+                  SINGLE
+                  a~baseunit,
+                  a~producttype
+                  FROM i_product AS a
+                  JOIN  i_productionordercomponent AS b ON a~product = b~material
+                  JOIN  i_manufacturingorderstatus AS c ON  c~manufacturingorder =  b~productionorder
+                                                          AND c~statuscode         =  'I0001'
+                                                          AND c~statuscode         <> 'I0076'
+                  WHERE product IN @lt_material_old
+                  INTO @DATA(ls_producto).	
+      IF ls_productn IS NOT INITIAL AND ls_producto IS NOT INITIAL.
+        IF ls_productn-baseunit = ls_producto-baseunit AND ls_productn-producttype = ls_producto-producttype.
+          				"2.获取替换物料和被替物料的生产订单
+          				SELECT
+          			        _procomp~plant,
+                            _procomp~reservation,
+                            _procomp~reservationitem,
+                            _procomp~reservationrecordtype,
+                            _procomp~productionorder,
+                            _procomp~material,
+                            _procomp~materialcomponenttext,
+                            mat~producttype,
+                            _procomp~baseunit,
+                            _procomp~confirmedavailablequantity,
+                            mattext~productname,
+                            _proorder~salesorder,
+                            _proorder~salesorderitem
+          				  FROM i_productionordercomponent AS _procomp
+          				  INNER JOIN  i_productionorder           AS _proorder ON _procomp~productionorder = _proorder~productionorder
+                          INNER JOIN   i_manufacturingorderstatus AS jest ON  jest~manufacturingorder =  _procomp~productionorder
+                                    AND jest~statuscode         =  'I0001'
+                          AND jest~statuscode         <> 'I0076'
+                          INNER JOIN   i_product                  AS mat  ON _procomp~material = mat~product
+                          LEFT JOIN  i_producttext              AS mattext ON _procomp~material = mattext~product AND mattext~language = @sy-langu
+      				  WHERE _procomp~material IN @lt_material_old
+      				  AND   _procomp~plant    IN @lt_werks
+      				  AND   _procomp~productionorder IN @lt_productionorder
+      				  INTO TABLE @DATA(lt_data1).
+          				IF sy-subrc = 0.
+            					LOOP AT lt_data1 INTO DATA(ls_data1).
+              						ls_response-material_old      = ls_data1-material.
+              						ls_response-materialtext_old      = ls_data1-productname.
+              						ls_response-plant             = ls_data1-plant.
+              						ls_response-productionorder   = ls_data1-productionorder.
+              						ls_response-salesorder   = ls_data1-salesorder.
+              						ls_response-salesorderitem   = ls_data1-salesorderitem.
+              						ls_response-reservation       = ls_data1-reservation.
+              						ls_response-reservationitem   = ls_data1-reservationitem.
+              						ls_response-reservationrecordtype   = ls_data1-reservationrecordtype.
+              						ls_response-materialbaseunit   = ls_data1-baseunit.
+              						ls_response-confirmedavailablequantity   = ls_data1-confirmedavailablequantity.
+              						ls_response-material_new      = lt_material_new[ 1 ]-low.
+              						SELECT
+              						    SINGLE
+              						     productname
+              						     FROM i_producttext
+			  						     WHERE product = @ls_response-material_new
+			  						     AND language = @sy-langu
+			  						     INTO @DATA(lv_materialtext_new).
+              			  						ls_response-materialtext_new = lv_materialtext_new.
+              						APPEND ls_response TO lt_response.
+            					ENDLOOP.
+          				ENDIF.
+        			ELSE.
+          			  lv_error = '替换物料和被替物料单位或类型不一致'.
+        			ENDIF.
+      ELSE.
+        lv_error = '替换物料或被替物料不存在或不满足条件'.
+      ENDIF.
+* 处理数据分页
+*paging way to return huge amount of data
+      "按key值排序
+      SORT lt_response BY plant.
+      lv_max_rows = lv_skip + lv_top.
+      IF lv_skip > 0.
+        lv_skip = lv_skip + 1.
+      ENDIF.
+
+      CLEAR lt_responseout.
+      LOOP AT lt_response ASSIGNING FIELD-SYMBOL(<lfs_out_line_item>) FROM lv_skip TO lv_max_rows.
+        ls_responseout = <lfs_out_line_item>.
+        APPEND ls_responseout TO lt_responseout.
+      ENDLOOP.
+
+      io_response->set_total_number_of_records( lines( lt_responseout ) ).
+      io_response->set_data( lt_responseout ).
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.

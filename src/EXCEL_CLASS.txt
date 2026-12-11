@@ -1,0 +1,635 @@
+CLASS lhc_file DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+
+    METHODS get_instance_features FOR INSTANCE FEATURES
+      IMPORTING keys REQUEST requested_features FOR file RESULT result.
+
+    METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
+      IMPORTING keys REQUEST requested_authorizations FOR file RESULT result.
+
+    METHODS uploadexceldata FOR MODIFY
+      IMPORTING keys FOR ACTION file~uploadexceldata RESULT result.
+
+    METHODS fields FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR file~fields.
+    METHODS set_number FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR file~set_number.
+
+    METHODS set_type FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR file~set_type.
+    METHODS saveexceldate FOR DETERMINE ON SAVE
+      IMPORTING keys FOR file~saveexceldate.
+    METHODS saveexcelfilebyuser FOR DETERMINE ON SAVE
+      IMPORTING keys FOR file~saveexcelfilebyuser.
+    METHODS checkinputsave FOR VALIDATE ON SAVE
+      IMPORTING keys FOR file~checkinputsave.
+
+    METHODS uploadexcelfile FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR file~uploadexcelfile.
+
+    "校验导入的excel数据
+    DATA msgty TYPE c.
+    DATA msgtx(255) TYPE c.
+    METHODS authorization_excel
+      IMPORTING i_filetype TYPE zde_file_type
+      EXPORTING o_msgty    TYPE char1
+                o_msgtx    TYPE char255.
+    "校验导入的excel数据子方法
+    METHODS authorization_excel_item1
+      IMPORTING i_keynumber TYPE int4
+                i_filetext1 TYPE string OPTIONAL
+                i_filetext2 TYPE string OPTIONAL
+                i_filetext3 TYPE string OPTIONAL
+      EXPORTING o_msgty     TYPE char1
+                o_msgtx     TYPE char255.
+ENDCLASS.
+
+CLASS lhc_file IMPLEMENTATION.
+
+  METHOD get_instance_features.
+  ENDMETHOD.
+
+  METHOD get_instance_authorizations.
+  ENDMETHOD.
+
+  METHOD uploadexceldata.
+** Check if there exist an entry with current logged in username in parent table
+    SELECT @abap_true
+    FROM zxrtdb0001
+    WHERE end_user = @sy-uname
+    INTO @DATA(lv_valid)
+    UP TO 1 ROWS .
+    ENDSELECT.
+** Create one entry, if it does not exist
+    IF lv_valid <> abap_true.
+      INSERT zxrtdb0001 FROM @( VALUE #( end_user = sy-uname ) ).
+    ENDIF.
+** Read the parent instance
+    READ ENTITIES OF zi_ses_parent IN LOCAL MODE
+      ENTITY file
+      ALL FIELDS WITH
+      CORRESPONDING #( keys )
+      RESULT DATA(lt_inv).
+** Get attachment value from the instance
+    DATA(lv_attachment) = lt_inv[ 1 ]-attachment.
+
+** Data declarations
+    DATA: rows          TYPE STANDARD TABLE OF string,
+          content       TYPE string,
+*          conv          TYPE REF TO cl_abap_conv_in_ce,
+          ls_excel_data TYPE zxrtdb0001_e,
+          lt_excel_data TYPE STANDARD TABLE OF zxrtdb0001_e.
+
+    DATA lo_uuid TYPE REF TO if_system_uuid.
+    DATA lv_uuid_x16 TYPE sysuuid_x16. " raw(16) -> data element GUID
+** Convert excel file with CSV format into internal table of type string
+*    conv = cl_abap_conv_in_ce=>create( input = lv_attachment ).
+*    conv->read( IMPORTING data = content ).
+
+    "根据文件xstring生成doc对象
+    DATA(lo_document) = xco_cp_xlsx=>document->for_file_content( lv_attachment ).
+
+    "从A2开始选取所有内容
+    DATA(lo_selection_pattern) = xco_cp_xlsx_selection=>pattern_builder->simple_from_to(
+        )->from_column( xco_cp_xlsx=>coordinate->for_alphabetic_value( 'A' )
+        )->from_row( xco_cp_xlsx=>coordinate->for_numeric_value( 2 )
+        )->get_pattern( ).
+
+    IF lv_attachment IS NOT INITIAL.
+      "读取第一个worksheet
+      DATA(lo_read_access) = xco_cp_xlsx=>document->for_file_content( lv_attachment
+          )->read_access( ).
+      DATA(lo_worksheet) = lo_read_access->get_workbook(
+          )->worksheet->at_position( 1 ).
+
+
+      "定义excel结构
+      TYPES:
+        BEGIN OF ts_row,
+          filed1  TYPE zxrtdb0001_e-filed1,
+          filed2  TYPE zxrtdb0001_e-filed2,
+          filed3  TYPE zxrtdb0001_e-filed3,
+          filed4  TYPE zxrtdb0001_e-filed4,
+          filed5  TYPE zxrtdb0001_e-filed5,
+          filed6  TYPE zxrtdb0001_e-filed6,
+          filed7  TYPE zxrtdb0001_e-filed7,
+          filed8  TYPE zxrtdb0001_e-filed8,
+          filed9  TYPE zxrtdb0001_e-filed9,
+          filed10 TYPE zxrtdb0001_e-filed10,
+          filed11 TYPE zxrtdb0001_e-filed11,
+          filed12 TYPE zxrtdb0001_e-filed12,
+          filed13 TYPE zxrtdb0001_e-filed13,
+          filed14 TYPE zxrtdb0001_e-filed14,
+          filed15 TYPE zxrtdb0001_e-filed15,
+          filed16 TYPE zxrtdb0001_e-filed16,
+          filed17 TYPE zxrtdb0001_e-filed17,
+          filed18 TYPE zxrtdb0001_e-filed18,
+          filed19 TYPE zxrtdb0001_e-filed19,
+          filed20 TYPE zxrtdb0001_e-filed20,
+        END OF ts_row,
+
+        tt_row TYPE STANDARD TABLE OF ts_row WITH DEFAULT KEY.
+
+      DATA lt_row TYPE tt_row.
+
+      "通过row stream读取excel内容
+      lo_worksheet->select( lo_selection_pattern
+            )->row_stream(
+            )->operation->write_to( REF #( lt_row )
+            )->if_xco_xlsx_ra_operation~execute( ).
+*
+
+*    content =  cl_abap_conv_codepage=>create_in( )->convert( lv_attachment )."二进制流转成string "xlsx文件会报错，暂时先不使用
+
+** Split the string table to rows
+*    SPLIT content AT cl_abap_char_utilities=>cr_lf INTO TABLE rows.
+*    IF rows IS NOT INITIAL.
+*      DELETE rows INDEX 1."删除标题行
+*    ENDIF.
+
+** Process the rows and append to the internal table
+      DATA lv_pos(10) TYPE n VALUE 1.
+      LOOP AT lt_row INTO DATA(ls_row).
+        "为了提高效率，用计数替代uuid
+        ls_excel_data-uuid     = lv_pos .
+        lv_pos += 1.
+        ls_excel_data-filed1   = ls_row-filed1.
+        ls_excel_data-filed2   = ls_row-filed2.
+        ls_excel_data-filed3   = ls_row-filed3.
+        ls_excel_data-filed4   = ls_row-filed4.
+        ls_excel_data-filed5   = ls_row-filed5.
+        ls_excel_data-filed6   = ls_row-filed6.
+        ls_excel_data-filed7   = ls_row-filed7.
+        ls_excel_data-filed8   = ls_row-filed8.
+        ls_excel_data-filed9   = ls_row-filed9.
+        ls_excel_data-filed10  = ls_row-filed10.
+        ls_excel_data-filed11  = ls_row-filed11.
+        ls_excel_data-filed12  = ls_row-filed12.
+        ls_excel_data-filed13  = ls_row-filed13.
+        ls_excel_data-filed14  = ls_row-filed14.
+        ls_excel_data-filed15  = ls_row-filed15.
+        ls_excel_data-filed16  = ls_row-filed16.
+        ls_excel_data-filed17  = ls_row-filed17.
+        ls_excel_data-filed18  = ls_row-filed18.
+        ls_excel_data-filed19  = ls_row-filed19.
+        ls_excel_data-filed20  = ls_row-filed20.
+        ls_excel_data-end_user = sy-uname.
+*      "生成uuid
+*      TRY.
+*          lo_uuid = cl_uuid_factory=>create_system_uuid(  ).
+*          lv_uuid_x16 = lo_uuid->create_uuid_x16( ).
+*          ls_excel_data-uuid = lv_uuid_x16.
+*        CATCH cx_uuid_error. " Error Class for UUID Processing Errors
+*      ENDTRY.
+        APPEND ls_excel_data TO lt_excel_data.
+        CLEAR: ls_row, ls_excel_data.
+      ENDLOOP.
+
+      IF lt_excel_data IS NOT INITIAL.
+        "clear table data for current user and save news data to table
+        DELETE FROM zxrtdb0001_e WHERE end_user = @sy-uname.
+        MODIFY  zxrtdb0001_e FROM TABLE @lt_excel_data.
+      ENDIF.
+    ELSE.
+      DELETE FROM zxrtdb0001_e WHERE end_user  = @sy-uname.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD fields.
+
+    SELECT @abap_true
+    FROM zxrtdb0001
+    WHERE end_user = @sy-uname
+    INTO @DATA(lv_valid)
+    UP TO 1 ROWS .
+    ENDSELECT.
+
+    IF lv_valid <> abap_true.
+      INSERT zxrtdb0001 FROM @( VALUE #( end_user = sy-uname ) ).
+    ENDIF.
+
+    MODIFY ENTITIES OF zi_ses_parent IN LOCAL MODE
+    ENTITY file
+    UPDATE FROM VALUE #( FOR key IN keys ( end_user        = key-end_user
+                                           status          = ' ' " Accepted
+                                           %control-status = if_abap_behv=>mk-on ) ).
+    IF keys[ 1 ]-%is_draft = '01'.
+      MODIFY ENTITIES OF zi_ses_parent IN LOCAL MODE
+        ENTITY file
+        EXECUTE uploadexceldata
+        FROM CORRESPONDING #( keys ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD set_number.
+
+*** Read the parent instance
+*    READ ENTITIES OF zi_ses_parent IN LOCAL MODE
+*     ENTITY file
+*     ALL FIELDS WITH
+*     CORRESPONDING #( keys )
+*     RESULT DATA(lt_inv).
+*
+*** Get current upload filed number
+*    DATA(lv_filednumber) = lt_inv[ 1 ]-filednumber.
+*    UPDATE
+*        zxrtdb0001
+*    SET
+*        filednumber = @lv_filednumber
+*    WHERE
+*        end_user = @sy-uname.
+
+  ENDMETHOD.
+
+  METHOD set_type.
+
+** Read the parent instance
+    READ ENTITIES OF zi_ses_parent IN LOCAL MODE
+     ENTITY file
+     ALL FIELDS WITH
+     CORRESPONDING #( keys )
+     RESULT DATA(lt_inv).
+
+** Get current upload file type
+    DATA(lv_filetype) = lt_inv[ 1 ]-filetype.
+    UPDATE
+        zxrtdb0001
+    SET
+        filetype = @lv_filetype
+    WHERE
+        end_user = @sy-uname.
+
+  ENDMETHOD.
+
+  METHOD saveexceldate.
+    "声明消息变量
+    DATA lv_message TYPE char255.
+
+    "判断是不是第一次进来
+    SELECT
+        *
+        FROM zxrtdb0001_e
+        WHERE end_user = @sy-uname
+        INTO TABLE @DATA(lt_excel).
+    READ ENTITIES OF zi_ses_parent IN LOCAL MODE
+      ENTITY file
+      ALL FIELDS WITH
+      CORRESPONDING #( keys )
+      RESULT DATA(lt_inv).
+    READ TABLE keys INTO DATA(ls_keys) INDEX 1.
+    IF ls_keys-%is_draft <> '00'.
+      DATA lo_uuid TYPE REF TO if_system_uuid.
+      DATA lv_uuid_x16 TYPE sysuuid_x16. " raw(16) -> data element GUID
+      "Get excel data and file type
+
+      DATA(lv_filetype) = lt_inv[ 1 ]-filetype.
+      DATA: lv_msgty TYPE char1,
+            lv_msgtx TYPE char255.
+
+      "1.客户物料补充信息表导入
+      IF lv_filetype = '00001'.
+        "校验
+        me->authorization_excel( EXPORTING i_filetype = '00001' IMPORTING o_msgty = lv_msgty o_msgtx = lv_msgtx  ).
+
+*        IF lv_msgty = 'E'.
+*          "Raise error when user input error type
+*          LOOP AT lt_inv INTO DATA(ls_result1).
+*            " Clear state messages that might exist
+*            APPEND VALUE #(  %tky        = ls_result1-%tky
+*                             %state_area = 'VALIDATE' )
+*              TO reported-file.
+*
+*            APPEND VALUE #( %tky               = ls_result1-%tky
+*                            %state_area        = 'VALIDATE'
+*                            %msg               = new_message_with_text( severity = if_abap_behv_message=>severity-error
+*                                                                        text = lv_msgtx )
+*                             ) TO reported-file.
+*          ENDLOOP.
+*          lv_message = lv_msgtx .
+*        ELSE.
+        DATA: lt_table1 TYPE TABLE OF zgyfit002,
+              ls_table1 TYPE zgyfit002.
+        DATA: lt_table1d TYPE TABLE OF zgyfit002_d,
+              ls_table1d TYPE zgyfit002_d.
+        DATA lv_material18(18) TYPE c.
+        DATA lv_material40(40) TYPE c.
+        IF lt_excel IS NOT INITIAL.
+          "Set value
+          DATA:
+            lv_standprice  TYPE decfloat34,
+            lv_actualprice TYPE decfloat34,
+            lv_pricevalue  TYPE decfloat34,
+            lv_costbuild   TYPE decfloat34.
+          DATA lv_vbeln TYPE vbeln.
+          DATA lv_posnr TYPE posnr.
+          LOOP AT lt_excel INTO DATA(ls_excle1).
+            TRY.
+                " 先转成支持科学计数法的十进制浮点类型
+                lv_standprice  = ls_excle1-filed6.
+                lv_actualprice = ls_excle1-filed7.
+                lv_pricevalue  = ls_excle1-filed8.
+                lv_costbuild   = ls_excle1-filed9.
+
+                " 再赋值给目标内表字段
+                ls_table1-client         = sy-mandt.
+                ls_table1-material       = ls_excle1-filed1.
+                ls_table1-company        = ls_excle1-filed2.
+                ls_table1-plant          = ls_excle1-filed3.
+                ls_table1-fiscalyear     = ls_excle1-filed4.
+                ls_table1-fiscalperiod   = ls_excle1-filed5.
+                ls_table1-standprice     = lv_standprice.
+                ls_table1-actualprice    = lv_actualprice.
+                ls_table1-pricevalue     = lv_pricevalue.
+                ls_table1-costbuild      = ls_excle1-filed9.
+                lv_vbeln     = ls_excle1-filed10.
+                ls_table1-salesorder     = |{ lv_vbeln ALPHA = IN }|.
+                lv_posnr = ls_excle1-filed11.
+                ls_table1-salesorderitem = |{ lv_posnr ALPHA = IN }|.
+
+                APPEND ls_table1 TO lt_table1.
+                CLEAR ls_table1.
+
+              CATCH cx_sy_conversion_no_number INTO DATA(lx).
+                " 转换失败时记录或跳过该行，避免整个程序崩溃
+                DATA(lv_error_msg) = |行数据转换错误: { ls_excle1-filed1 }, 错误信息: { lx->get_text( ) }|.
+
+            ENDTRY.
+          ENDLOOP.
+
+          "Modify trage database table
+          IF lt_table1 IS NOT INITIAL.
+            "insert data.
+            MODIFY zgyfit002 FROM TABLE @lt_table1 .
+          ENDIF.
+*          ENDIF.
+        ENDIF.
+      ENDIF.
+
+      "现在消息显示在前台
+      IF lv_message IS NOT INITIAL.
+
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD checkinputsave.
+** Get entity data
+    READ ENTITIES OF zi_ses_parent IN LOCAL MODE
+    ENTITY file"entity 别名
+    ALL FIELDS WITH
+    CORRESPONDING #( keys )
+    RESULT DATA(lt_result).
+** Check if user have input the upload file type and filed number
+    DATA(lv_filetype) = lt_result[ 1 ]-filetype.
+    IF lv_filetype IS NOT INITIAL.
+
+    ELSE.
+      LOOP AT lt_result INTO DATA(ls_result).
+        " Clear state messages that might exist
+        APPEND VALUE #(  %tky        = ls_result-%tky
+                         %state_area = 'VALIDATE' )
+          TO reported-file.
+
+        APPEND VALUE #( %tky = ls_result-%tky ) TO failed-file.
+        APPEND VALUE #( %tky               = ls_result-%tky
+                        %state_area        = 'VALIDATE'
+                        %msg               = new_message_with_text( severity = if_abap_behv_message=>severity-error
+                                                                    text = |请先选择上传文件类型| )
+                         ) TO reported-file.
+      ENDLOOP.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD authorization_excel.
+    "校验客户和物料前两个字段
+    "1.客户补充信息记录表
+    IF i_filetype = '00001'.
+      me->authorization_excel_item1( EXPORTING i_keynumber = 2 i_filetext1 = '客户编码' i_filetext2 = '物料编码' i_filetext3 = '' IMPORTING o_msgtx = o_msgtx o_msgty = o_msgty ).
+      "2.分厂与工段维护
+    ELSEIF i_filetype = '00002'.
+      me->authorization_excel_item1( EXPORTING i_keynumber = 3 i_filetext1 = '客户编码' i_filetext2 = '分厂' i_filetext3 = '工段' IMPORTING o_msgtx = o_msgtx o_msgty = o_msgty ).
+      "3.客户物流运费
+    ELSEIF i_filetype = '00003'.
+      me->authorization_excel_item1( EXPORTING i_keynumber = 3 i_filetext1 = '客户'   i_filetext2 = '分厂' i_filetext3 = '物流公司' IMPORTING o_msgtx = o_msgtx o_msgty = o_msgty ).
+      "4.平方用量表
+    ELSEIF i_filetype = '00004'.
+      me->authorization_excel_item1( EXPORTING i_keynumber = 2 i_filetext1 = '物料'   i_filetext2 = '每千克标准用量' i_filetext3 = '' IMPORTING o_msgtx = o_msgtx o_msgty = o_msgty ).
+      "5.客户批次供货表
+    ELSEIF i_filetype = '00005'.
+      me->authorization_excel_item1( EXPORTING i_keynumber = 3 i_filetext1 = '客户编码' i_filetext2 = '销售组织' i_filetext3 = '客户物料编码' IMPORTING o_msgtx = o_msgtx o_msgty = o_msgty ).
+      "6.竞争产品对手维护
+    ELSEIF i_filetype = '00006'.
+      "暂不校验这个
+      o_msgty = 'S'.
+      "7.客户收入与成本分析报表
+    ELSEIF i_filetype = '00007'.
+      "暂不校验这个
+      o_msgty = 'S'.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD authorization_excel_item1.
+    SELECT
+        *
+        FROM zxrtdb0001_e
+        WHERE end_user = @sy-uname
+        INTO TABLE @DATA(lt_excel).
+    IF i_keynumber = 2.
+      "a.校验是否有重复的键值对
+*        DATA(lv_i1) = lines( lt_excel ).
+      SORT lt_excel BY filed1 filed2.
+*        delete adJACENT DUPLICATES FROM lt_excel coMPARING filed1 filed2.
+*        DATA(lv_f1) = lines( lt_excel ).
+*        if lv_f1 > lv_i1.
+*            o_msgty = 'E'.
+*            O_msgtx = 'excel文件存在重复的客户和物料，请检查！'.
+*        endif.
+      DATA(lv_pos1) = 1.
+      DATA(lv_flag1) = ''.
+      LOOP AT lt_excel INTO DATA(ls_excel1).
+        IF lv_flag1 = ''.
+          DATA(lv_f1_1) = ls_excel1-filed1.
+          DATA(lv_f2_1) = ls_excel1-filed2.
+        ELSE.
+          IF lv_f1_1 = ls_excel1-filed1 AND lv_f2_1 = ls_excel1-filed2.
+            o_msgty = 'E'.
+            o_msgtx = |excel文件第{ lv_pos1 }行存在重复的 { i_filetext1 }:{ lv_f1_1 } 和 { i_filetext2 }:{ lv_f2_1 } ，请检查！|.
+            EXIT.
+          ELSE.
+            lv_f1_1 = ls_excel1-filed1.
+            lv_f2_1 = ls_excel1-filed2.
+          ENDIF.
+        ENDIF.
+
+        "b.校验主键是否有空值
+        IF lv_f1_1 = '' OR lv_f2_1 = ''.
+          o_msgty = 'E'.
+          o_msgtx = |excel文件第{ lv_pos1 + 1 }行主键存在空数据，请检查！|.
+          EXIT.
+        ENDIF.
+
+        o_msgty = 'S'.
+        lv_flag1 = 'X'.
+        lv_pos1  += 1.
+      ENDLOOP.
+    ELSEIF i_keynumber = 3.
+      "a.校验是否有重复的键值对
+*        DATA(lv_i1) = lines( lt_excel ).
+      SORT lt_excel BY filed1 filed2.
+*        delete adJACENT DUPLICATES FROM lt_excel coMPARING filed1 filed2.
+*        DATA(lv_f1) = lines( lt_excel ).
+*        if lv_f1 > lv_i1.
+*            o_msgty = 'E'.
+*            O_msgtx = 'excel文件存在重复的客户和物料，请检查！'.
+*        endif.
+      DATA(lv_pos2) = 1.
+      DATA(lv_flag2) = ''.
+      LOOP AT lt_excel INTO DATA(ls_excel2).
+        IF lv_flag2 = ''.
+          DATA(lv_f1_2) = ls_excel2-filed1.
+          DATA(lv_f2_2) = ls_excel2-filed2.
+          DATA(lv_f3_2) = ls_excel2-filed3.
+        ELSE.
+          IF lv_f1_2 = ls_excel2-filed1 AND lv_f2_2 = ls_excel2-filed2 AND lv_f3_2 = ls_excel2-filed3.
+            o_msgty = 'E'.
+            o_msgtx = |excel文件第{ lv_pos2 }行存在重复的 { i_filetext1 }:{ lv_f1_2 } 、 { i_filetext2 }:{ lv_f2_2 } 和 { i_filetext3 }:{ lv_f3_2 } ，请检查！|.
+            EXIT.
+          ELSE.
+            lv_f1_2 = ls_excel2-filed1.
+            lv_f2_2 = ls_excel2-filed2.
+            lv_f3_2 = ls_excel2-filed3.
+          ENDIF.
+        ENDIF.
+
+        "b.校验主键是否有空值
+        IF lv_f1_2 = '' OR lv_f2_2 = '' OR lv_f3_2 = ''.
+          o_msgty = 'E'.
+          o_msgtx = |excel文件第{ lv_pos2 + 1 }行主键存在空数据，请检查！|.
+          EXIT.
+        ENDIF.
+
+        o_msgty = 'S'.
+        lv_flag2 = 'X'.
+        lv_pos2  += 1.
+      ENDLOOP.
+    ENDIF.
+  ENDMETHOD.
+
+
+
+  METHOD uploadexcelfile.
+    "1.Get entity data
+    READ ENTITIES OF zi_ses_parent IN LOCAL MODE
+    ENTITY file"entity 别名
+    ALL FIELDS WITH
+    CORRESPONDING #( keys )
+    RESULT DATA(lt_result).
+    "2.Get Basic data
+    DATA ls_data TYPE zxrtdb0001_m.
+    ls_data-filetype       = lt_result[ 1 ]-filetype.
+    ls_data-uploadmimetype = lt_result[ 1 ]-uploadmimetype.
+    ls_data-uploadfile     = lt_result[ 1 ]-uploadfile.
+    ls_data-uploadfilename = lt_result[ 1 ]-uploadfilename.
+    ls_data-client         = sy-mandt.
+    MODIFY zxrtdb0001_m FROM @ls_data.
+
+    "3.Clear Attachment information to protect table data is safe
+    DATA lt_mod TYPE TABLE FOR UPDATE zi_ses_parent.
+    DATA ls_mod TYPE STRUCTURE FOR UPDATE zi_ses_parent.
+    LOOP AT lt_result ASSIGNING FIELD-SYMBOL(<fs_result>).
+      CLEAR: <fs_result>-attachment,<fs_result>-mimetype,<fs_result>-filename.
+      MOVE-CORRESPONDING <fs_result> TO ls_mod.
+      ls_mod-%control-attachment = ''.
+      ls_mod-%control-mimetype   = ''.
+      ls_mod-%control-filename   = ''.
+
+      APPEND ls_mod TO lt_mod.
+    ENDLOOP.
+    MODIFY ENTITIES OF zi_ses_parent IN LOCAL MODE
+       ENTITY file
+       UPDATE FIELDS ( attachment mimetype filename )
+       WITH lt_mod
+       MAPPED DATA(lt_mapped_mod)
+       FAILED DATA(lt_failed_mod)
+       REPORTED DATA(lt_reported_mod).
+  ENDMETHOD.
+
+  METHOD saveexcelfilebyuser.
+    "1.Get entity data
+    READ ENTITIES OF zi_ses_parent IN LOCAL MODE
+    ENTITY file"entity 别名
+    ALL FIELDS WITH
+    CORRESPONDING #( keys )
+    RESULT DATA(lt_result).
+
+    "2. process other logic
+    "2.1 get basic data
+    "current user data
+    DATA ls_data TYPE zxrtdb0001.
+    SELECT
+        SINGLE
+        *
+        FROM zxrtdb0001
+        WHERE end_user = @sy-uname
+        INTO  @ls_data.
+    IF ls_data IS NOT INITIAL.
+      "current selection file type and excel information
+      DATA(lv_type) = ls_data-filetype.
+      SELECT
+          SINGLE
+          *
+          FROM zxrtdb0001_m
+          WHERE filetype = @lv_type
+          INTO @DATA(ls_data2).
+      "Set data to final structure
+      ls_data-uploadfile       =  ls_data2-uploadfile.
+      ls_data-uploadfilename   =  ls_data2-uploadfilename.
+      ls_data-uploadmimetype   =  ls_data2-uploadmimetype.
+      MODIFY zxrtdb0001 FROM @ls_data.
+    ENDIF.
+    "3.Clear Attachment information to protect table data is safe
+    DATA lt_mod TYPE TABLE FOR UPDATE zi_ses_parent.
+    DATA ls_mod TYPE STRUCTURE FOR UPDATE zi_ses_parent.
+    LOOP AT lt_result ASSIGNING FIELD-SYMBOL(<fs_result>).
+      CLEAR: <fs_result>-attachment,<fs_result>-mimetype,<fs_result>-filename.
+      MOVE-CORRESPONDING <fs_result> TO ls_mod.
+      ls_mod-%control-attachment = ''.
+      ls_mod-%control-mimetype   = ''.
+      ls_mod-%control-filename   = ''.
+
+      APPEND ls_mod TO lt_mod.
+    ENDLOOP.
+    MODIFY ENTITIES OF zi_ses_parent IN LOCAL MODE
+       ENTITY file
+       UPDATE FIELDS ( attachment mimetype filename )
+       WITH lt_mod
+       MAPPED DATA(lt_mapped_mod)
+       FAILED DATA(lt_failed_mod)
+       REPORTED DATA(lt_reported_mod).
+  ENDMETHOD.
+
+
+ENDCLASS.
+
+CLASS lhc_exceldata DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+
+    METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
+      IMPORTING keys REQUEST requested_authorizations FOR exceldata RESULT result.
+
+    METHODS createses FOR MODIFY
+      IMPORTING keys FOR ACTION exceldata~createses RESULT result.
+
+ENDCLASS.
+
+CLASS lhc_exceldata IMPLEMENTATION.
+
+  METHOD get_instance_authorizations.
+  ENDMETHOD.
+
+  METHOD createses.
+  ENDMETHOD.
+
+ENDCLASS.

@@ -1,0 +1,87 @@
+CLASS zcl_sm_helper_class DEFINITION
+
+PUBLIC
+
+FINAL
+
+CREATE PUBLIC.
+
+
+
+  PUBLIC SECTION.
+
+    CLASS-METHODS get_snro_id IMPORTING iv_range_nr TYPE cl_numberrange_runtime=>nr_interval
+
+                                        iv_object   TYPE cl_numberrange_runtime=>nr_object
+
+                              EXPORTING ev_num      TYPE cl_numberrange_runtime=>nr_number
+
+                              RAISING   cx_number_ranges.
+
+
+
+  PROTECTED SECTION.
+
+  PRIVATE SECTION.
+
+ENDCLASS.
+
+
+
+CLASS ZCL_SM_HELPER_CLASS IMPLEMENTATION.
+
+
+  METHOD get_snro_id.
+    TRY.
+        cl_numberrange_intervals=>read( EXPORTING nr_range_nr1 = iv_range_nr
+* nr_range_nr2 =
+        object = iv_object
+* subobject =
+        IMPORTING interval = DATA(ls_interval) ).
+      CATCH cx_nr_object_not_found INTO DATA(lx_obj1). " TODO: variable is assigned but never used (ABAP cleaner)
+
+      CATCH cx_nr_subobject INTO DATA(lx_obj2). " TODO: variable is assigned but never used (ABAP cleaner)
+
+      CATCH cx_number_ranges INTO DATA(lx_obj3). " TODO: variable is assigned but never used (ABAP cleaner)
+
+    ENDTRY.
+
+    IF ls_interval IS INITIAL.
+
+      TRY.
+
+          cl_numberrange_intervals=>create(
+          interval = VALUE #( ( nrrangenr = '01' fromnumber = '00000001' tonumber = '99999999' ) )
+          object = iv_object ).
+* subobject =
+* option =
+* IMPORTING
+* error =
+* error_inf =
+* error_iv =
+* warning =
+        CATCH cx_nr_object_not_found INTO DATA(lx_obj4). " TODO: variable is assigned but never used (ABAP cleaner)
+
+        CATCH cx_number_ranges INTO DATA(lx_obj5). " TODO: variable is assigned but never used (ABAP cleaner)
+
+      ENDTRY.
+    ENDIF.
+    TRY.
+
+        cl_numberrange_runtime=>number_get( EXPORTING
+* ignore_buffer =
+        nr_range_nr = iv_range_nr
+        object = iv_object
+* quantity =
+* subobject =
+* toyear =
+        IMPORTING number = ev_num
+* returncode =
+* returned_quantity =
+        ).
+
+      CATCH cx_number_ranges INTO DATA(lx_obj).
+        RAISE EXCEPTION lx_obj.
+    ENDTRY.
+  ENDMETHOD.
+ENDCLASS.

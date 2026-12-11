@@ -1,0 +1,289 @@
+CLASS zgyclmm001 DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+
+    INTERFACES if_rap_query_provider .
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    METHODS get_product
+      IMPORTING
+        i_product      TYPE matnr
+        i_plant        TYPE werks_d
+      EXPORTING
+        o_product1     TYPE matnr
+        o_product2     TYPE matnr
+        o_product3     TYPE matnr
+        o_producttext1 TYPE maktx
+        o_producttext2 TYPE maktx
+        o_producttext3 TYPE maktx
+      .
+
+
+ENDCLASS.
+
+
+
+CLASS ZGYCLMM001 IMPLEMENTATION.
+
+
+  METHOD if_rap_query_provider~select.
+    "声明需要用到的变量
+    DATA:
+      lt_response    TYPE TABLE OF zgyddmm001,
+      ls_response    TYPE zgyddmm001,
+      lt_responseout LIKE lt_response,
+      ls_responseout LIKE ls_response,
+      lv_date        TYPE datum,
+      lv_first       TYPE datum,
+      lv_final       TYPE datum,
+      lv_overdue     TYPE datum,
+      lv_days        TYPE i.
+    DATA: cl_time TYPE REF TO zgy_tool_time.
+    DATA lo_uuid TYPE REF TO if_system_uuid.
+    DATA lv_uuid_x16 TYPE sysuuid_x16. " raw(16) -> data element GUID
+
+    "获取传过来的参数
+    DATA(lv_top)            = io_request->get_paging(  )->get_page_size(  ).
+    DATA(lv_skip)           = io_request->get_paging(  )->get_offset(  ).
+    DATA(lv_max_rows)       = COND #( WHEN lv_top = if_rap_query_paging=>page_size_unlimited THEN 0  ELSE lv_top ).
+    TRY.
+        DATA(lt_clasue)         = io_request->get_filter(  )->get_as_ranges(  ).
+      CATCH cx_rap_query_filter_no_range.
+        "handle exception
+    ENDTRY.
+    DATA(lt_parameter)      = io_request->get_parameters(  ).
+    DATA(lt_fileds)         = io_request->get_requested_elements(  ).
+    DATA(lt_sort)           = io_request->get_sort_elements(  ).
+    "全部的过滤数据
+    TRY.
+        DATA(lt_filter_cond) = io_request->get_filter(  )->get_as_ranges(  ).
+      CATCH cx_rap_query_filter_no_range INTO DATA(lx_no_sel_option).
+    ENDTRY.
+    LOOP AT lt_filter_cond INTO DATA(ls_filter_cond).
+      "查询日期
+      IF ls_filter_cond-name = 'SERACHDATE'.
+        DATA(lv_searchdate) = ls_filter_cond-range[ 1 ].
+        "物料编码
+      ELSEIF ls_filter_cond-name = 'MATRIALNUMBER'.
+        DATA(lt_materialnumber) = ls_filter_cond-range[].
+        "逾期天数
+      ELSEIF ls_filter_cond-name = 'OVERDUEDAY'.
+        DATA(lv_overduedate) = ls_filter_cond-range[ 1 ].
+        "物料类型
+      ELSEIF ls_filter_cond-name = 'MATERIALTYPE'.
+        DATA(lt_materialtype) = ls_filter_cond-range[].
+      ENDIF.
+    ENDLOOP.
+    "从数据库或自定义实体获取数据
+    "根据查询日期和逾期日期获取逾期日期
+    lv_date = lv_searchdate-low.
+    lv_days = lv_overduedate-low.
+    lv_days *= -1.
+    CREATE OBJECT cl_time.
+*    cl_time->get_first_date( EXPORTING i_date = lv_date IMPORTING o_date = lv_first  ).
+*    cl_time->get_final_date( EXPORTING i_date = lv_date IMPORTING o_date = lv_final   ).
+    cl_time->calculate_date_by_days( EXPORTING i_date = lv_date i_days =  lv_days IMPORTING o_date = lv_overdue   ).
+
+    "根据逾期日期获取逾期的物料凭证对应的物料和客户编码并去重
+*    SELECT
+*        a~plant,
+*        a~storagelocation,
+*        a~material,
+*        a~customer
+*        FROM i_materialdocumentitem_2 AS a
+*        WHERE a~postingdate < @lv_overdue
+*        and a~Material in @lt_materialnumber
+*        INTO TABLE @DATA(lt_mo).
+    DATA lv_overdue_c TYPE tzntstmpl.
+    lv_overdue_c = lv_overdue && '235959'.
+    "查询日期-创建日期
+*    SELECT a~batchidentifyingplant, a~material, a~batch,
+*           MAX( a~creationdatetime ) AS creationdatetime
+*      FROM i_batchtp_2 AS a
+*     WHERE a~material IN @lt_materialnumber
+*       AND a~creationdatetime < @lv_overdue_c
+*     GROUP BY a~batchidentifyingplant, a~material, a~batch
+*     into tABLE @DATA(lt_batch).
+
+    "1、成品：【查询日期】-最后一次销售出库(移动类型=601销售出库)日期 大于等于【按批次创建日期】显示，
+    "2、半成品、原材料：【查询日期】- 最后领料(移动类型=261生产领料)日期，大于等于【按批次创建日期】显示，
+    WITH
+  +lt_batch AS (
+    SELECT  a~material, a~batch,
+           MAX( a~creationdatetime ) AS creationdatetime
+      FROM i_batchtp_2 AS a
+     WHERE a~material IN @lt_materialnumber
+       AND a~creationdatetime < @lv_overdue_c
+     GROUP BY  a~material, a~batch
+  )
+SELECT a~plant, b~material, b~batch, b~creationdatetime,
+       MAX( a~postingdate ) AS postingdate
+  FROM +lt_batch AS b
+  JOIN i_materialdocumentitem_2 AS a
+   ON a~material = b~material
+   AND a~batch = b~batch
+  JOIN i_product AS p
+    ON a~material = p~product
+ WHERE p~producttype IN @lt_materialtype
+   AND a~goodsmovementtype IN ('601','261','201')
+*   AND a~postingdate < @lv_overdue
+ GROUP BY a~plant, b~material, b~batch, b~creationdatetime
+ INTO TABLE @DATA(lt_data0).
+    sort lt_data0 BY plant material batch postingdate.
+    SELECT
+        a~plant,
+        a~storagelocation,
+        a~material,
+        a~customer,
+        a~postingdate
+        FROM i_materialdocumentitem_2 AS a
+        FOR ALL ENTRIES IN @lt_data0
+        WHERE a~postingdate = @lt_data0-postingdate
+        AND a~material = @lt_data0-material
+        AND a~plant = @lt_data0-plant
+        AND a~batch = @lt_data0-batch
+        AND a~GoodsMovementType IN ('601','261','201')
+        INTO TABLE @DATA(lt_mo).
+    SORT lt_mo BY plant storagelocation material customer.
+    DELETE ADJACENT DUPLICATES FROM lt_mo COMPARING plant storagelocation material customer.
+
+    IF lt_mo IS NOT INITIAL.
+      "获取物料基本信息
+      SELECT
+          a~plant,
+          a~storagelocation,
+          a~material,
+          a~customer,
+          a~matlwrhsstkqtyinmatlbaseunit,
+          a~batch,
+          b~producttype,
+          c~productname
+          FROM i_materialstock_2 AS a
+          JOIN i_product  AS b ON a~material EQ b~product
+          JOIN i_producttext AS c ON a~material EQ c~product AND c~language EQ @sy-langu
+          FOR ALL ENTRIES IN @lt_mo
+          WHERE a~material        EQ @lt_mo-material
+          AND   a~plant           EQ @lt_mo-plant
+          AND   a~storagelocation EQ @lt_mo-storagelocation
+          AND   a~customer        EQ @lt_mo-customer
+          AND   b~producttype     IN @lt_materialtype
+          INTO TABLE @DATA(lt_data1).
+
+      "赋值
+      LOOP AT lt_data1 INTO DATA(ls_data1).
+        ls_response-matrialnumber = ls_data1-material.
+        ls_response-materialtype = ls_data1-producttype.
+        ls_response-materialdescription = ls_data1-productname.
+        ls_response-usingcustomer1 = ls_data1-customer.
+        ls_response-storagelocation = ls_data1-storagelocation.
+        ls_response-storageqty = ls_data1-matlwrhsstkqtyinmatlbaseunit.
+        ls_response-plant = ls_data1-plant.
+        ls_response-batchno = ls_data1-batch.
+        COLLECT ls_response INTO lt_response.
+      ENDLOOP.
+    ENDIF.
+
+    DATA lv_up1(40) TYPE c.
+    DATA lv_up2(40) TYPE c.
+    DATA lv_up3(40) TYPE c.
+    DATA lv_upt1(40) TYPE c.
+    DATA lv_upt2(40) TYPE c.
+    DATA lv_upt3(40) TYPE c.
+    LOOP AT lt_response ASSIGNING FIELD-SYMBOL(<fs_response>).
+      "生成uuid
+      TRY.
+          lo_uuid = cl_uuid_factory=>create_system_uuid(  ).
+          lv_uuid_x16 = lo_uuid->create_uuid_x16( ).
+          <fs_response>-uuid = lv_uuid_x16.
+        CATCH cx_uuid_error. " Error Class for UUID Processing Errors
+      ENDTRY.
+      "获取三个上级物料
+      me->get_product(
+                      EXPORTING i_product = <fs_response>-matrialnumber i_plant = <fs_response>-plant
+                      IMPORTING o_product1 = lv_up1 o_producttext1 = lv_upt1 o_product2 = lv_up2 o_producttext2 = lv_upt2 o_product3 = lv_up3 o_producttext3 = lv_upt3
+                      ).
+      <fs_response>-usingproduct1 = lv_up1 && ' / ' && lv_upt1.
+      <fs_response>-usingproduct2 = lv_up2 && ' / ' && lv_upt2.
+      <fs_response>-usingproduct3 = lv_up3 && ' / ' && lv_upt3.
+      "获取逾期天数
+      READ TABLE lt_data0 INTO DATA(ls_data0) WITH KEY plant = <fs_response>-plant
+                                                 material = <fs_response>-matrialnumber
+                                                 batch    = <fs_response>-batchno
+                                                 BINARY SEARCH.
+      IF sy-subrc = 0.
+        <fs_response>-usagedate = ls_data0-postingdate.
+        " 1. 将 DEC(21,3) 时间戳转为字符串
+        DATA(lv_createdate_str) = |{ ls_data0-creationdatetime }|.
+
+        " 2. 取前 8 位得到日期字符串，例如 '20240101'
+        lv_createdate_str = lv_createdate_str(8).
+
+        " 3. 转为日期类型 (D)
+        DATA(lv_createdate) = CONV d( lv_createdate_str ).
+
+        " 4. 计算逾期天数（lv_date 为日期类型，比如 sy-datum）
+        <fs_response>-overdueday = lv_date - lv_createdate.
+      ENDIF.
+    ENDLOOP.
+    DELETE lt_response WHERE overdueday < lv_overduedate-low or StorageQty is initial.
+
+    "循环把查到的数据放到输出表里面
+    SORT lt_response BY plant storagelocation matrialnumber.
+    lv_max_rows = lv_skip + lv_top.
+    IF lv_skip > 0.
+      lv_skip = lv_skip + 1.
+    ENDIF.
+
+    CLEAR: lt_responseout,ls_response.
+    LOOP AT lt_response ASSIGNING FIELD-SYMBOL(<lfs_out_line_item>) FROM lv_skip TO lv_max_rows.
+      ls_responseout = <lfs_out_line_item>.
+      APPEND ls_responseout TO lt_responseout.
+    ENDLOOP.
+
+    io_response->set_total_number_of_records( lines( lt_response ) ).
+    io_response->set_data( lt_responseout ).
+  ENDMETHOD.
+
+
+  METHOD get_product.
+    IF i_product IS NOT INITIAL.
+*      DATA LV_matnr_18(18) type c.
+*      LV_matnr_18 = i_product.
+      READ ENTITIES OF i_billofmaterialtp_2
+      ENTITY billofmaterial
+      EXECUTE getwhereusedmaterial
+      FROM VALUE #( ( %param-billofmaterialcomponent = i_product
+                      %param-plant = i_plant
+                      %param-headervalidityenddate   = '99991231'
+                      %param-headervaliditystartdate = '20200101' ) )
+      RESULT DATA(lt_result)
+      FAILED DATA(ls_failed)
+      REPORTED DATA(ls_reported).
+      IF lt_result IS NOT INITIAL.
+        DATA lv_pos TYPE n VALUE 1.
+        SORT lt_result BY %param-material.
+        DELETE ADJACENT DUPLICATES FROM lt_result COMPARING %param-material.
+        DO 3 TIMES.
+          READ TABLE lt_result INTO DATA(ls_result) INDEX lv_pos.
+          IF sy-subrc = 0.
+            CASE lv_pos.
+              WHEN 1.
+                o_product1 = ls_result-%param-material.
+                o_producttext1 = ls_result-%param-materialname.
+              WHEN 2.
+                o_product2 = ls_result-%param-material.
+                o_producttext2 = ls_result-%param-materialname.
+              WHEN 3.
+                o_product3 = ls_result-%param-material.
+                o_producttext3 = ls_result-%param-materialname.
+            ENDCASE.
+          ENDIF.
+          lv_pos += 1.
+        ENDDO.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.

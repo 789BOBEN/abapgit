@@ -1,0 +1,133 @@
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '库存概览对齐报表'
+@Metadata.allowExtensions: true
+@Search.searchable: true
+@UI.headerInfo: {
+  typeName: '库存',
+  typeNamePlural: '库存概览',
+  title: { value: 'Material' }
+}
+
+define view entity ZC_InvOverviewAlign
+  with parameters
+    @EndUserText.label: '开始日期'
+    p_from : budat,
+    @EndUserText.label: '结束日期'
+    p_to   : budat
+  as select from ZI_InvPeriodMove(
+                   p_from: $parameters.p_from,
+                   p_to:   $parameters.p_to ) as Move
+    inner join   ZI_InvValuationPrice as Price
+      on  Price.Material = Move.Material
+      and Price.Plant    = Move.Plant
+    left outer join I_ProductText as Txt
+      on  Txt.Product  = Move.Material
+      and Txt.Language = $session.system_language
+    left outer join I_StorageLocation as SLoc
+      on  SLoc.Plant           = Move.Plant
+      and SLoc.StorageLocation = Move.StorageLocation
+{
+      @UI.lineItem:       [{ position: 10, label: '物料' }]
+      @UI.selectionField: [{ position: 10 }]
+      @Search.defaultSearchElement: true
+  key Move.Material,
+
+      @UI.lineItem:       [{ position: 30, label: '工厂' }]
+      @UI.selectionField: [{ position: 20 }]
+  key Move.Plant,
+
+      @UI.lineItem:       [{ position: 40, label: '存储地点' }]
+      @UI.selectionField: [{ position: 30 }]
+  key Move.StorageLocation,
+
+      @UI.lineItem: [{ position: 20, label: '物料描述' }]
+      Txt.ProductName as MaterialName,
+
+      @UI.lineItem: [{ position: 50, label: '存储地点名称' }]
+      SLoc.StorageLocationName as StorageLocationName,
+
+      Move.BaseUnit,
+      Price.Currency,
+
+      @UI.lineItem: [{ position: 60, label: '初始库存数量' }]
+      @Semantics.quantity.unitOfMeasure: 'BaseUnit'
+      Move.OpeningQty,
+
+      @UI.lineItem: [{ position: 70, label: '总收货数量' }]
+      @Semantics.quantity.unitOfMeasure: 'BaseUnit'
+      Move.ReceiptQty,
+
+      @UI.lineItem: [{ position: 80, label: '总发货数量' }]
+      @Semantics.quantity.unitOfMeasure: 'BaseUnit'
+      Move.IssueQty,
+
+      @UI.lineItem: [{ position: 90, label: '期末库存数量' }]
+      @Semantics.quantity.unitOfMeasure: 'BaseUnit'
+      cast(
+        cast( Move.OpeningQty as abap.dec(13,3) )
+        + cast( Move.ReceiptQty as abap.dec(13,3) )
+        + cast( Move.IssueQty as abap.dec(13,3) )
+        as abap.quan(13,3)
+      ) as EndingQty,
+
+      @UI.lineItem: [{ position: 100, label: '总收货价值' }]
+      @Semantics.amount.currencyCode: 'Currency'
+      Move.ReceiptValue,
+
+      @UI.lineItem: [{ position: 110, label: '总发货价值' }]
+      @Semantics.amount.currencyCode: 'Currency'
+      Move.IssueValue,
+
+      @UI.lineItem: [{ position: 120, label: '初始库存价值' }]
+      @Semantics.amount.currencyCode: 'Currency'
+      cast(
+        case Price.PriceUnit
+          when 0 then cast( 0 as abap.dec(13,2) )
+          else division(
+                 cast( Move.OpeningQty as abap.dec(13,3) )
+                 * cast( Price.ValuationPrice as abap.dec(13,2) ),
+                 cast( Price.PriceUnit as abap.dec(5,0) ),
+                 2 )
+        end as abap.curr(13,2)
+      ) as OpeningValue,
+
+      @UI.lineItem: [{ position: 130, label: '期末库存价值', importance: #HIGH }]
+      @Semantics.amount.currencyCode: 'Currency'
+      cast(
+        case Price.PriceUnit
+          when 0 then cast( 0 as abap.dec(13,2) )
+          else division(
+                 (
+                   cast( Move.OpeningQty as abap.dec(13,3) )
+                   + cast( Move.ReceiptQty as abap.dec(13,3) )
+                   + cast( Move.IssueQty as abap.dec(13,3) )
+                 ) * cast( Price.ValuationPrice as abap.dec(13,2) ),
+                 cast( Price.PriceUnit as abap.dec(5,0) ),
+                 2 )
+        end as abap.curr(13,2)
+      ) as EndingValue,
+
+      @UI.lineItem: [{ position: 140, label: '期末单价' }]
+      @Semantics.amount.currencyCode: 'Currency'
+      cast(
+        case Price.PriceUnit
+          when 0 then cast( 0 as abap.dec(13,2) )
+          else division(
+                 cast( Price.ValuationPrice as abap.dec(13,2) ),
+                 cast( Price.PriceUnit as abap.dec(5,0) ),
+                 2 )
+        end as abap.curr(13,2)
+      ) as EndingUnitPrice,
+
+      @UI.lineItem: [{ position: 150, label: '价格控制' }]
+      Price.PriceControl,
+
+      @UI.lineItem: [{ position: 160, label: '是否呆滞(超180天未出库)' }]
+      cast(
+        case
+          when Move.LastIssueDate = '00000000' then '是'
+          when dats_days_between( Move.LastIssueDate, $parameters.p_to ) > 180 then '是'
+          else '否'
+        end as abap.char(4)
+      ) as SlowMoving
+}

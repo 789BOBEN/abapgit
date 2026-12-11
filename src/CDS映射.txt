@@ -1,0 +1,77 @@
+managed implementation in class zbp_ddtest_book unique;
+//strict ( 2 ); //Uncomment this line in order to enable strict mode 2. The strict mode has two variants (strict(1), strict(2)) and is prerequisite to be future proof regarding syntax and to be able to release your BO.
+
+define behavior for ZDDTEST_BOOK //alias <alias_name>
+persistent table ztest_book
+lock master
+authorization master ( instance )
+//etag master <field_name>
+{
+  create ( authorization : global );
+  update;
+  delete;
+  field ( readonly ) Matnr;
+
+  //新增按钮
+  action updatemt result [1] $self;
+
+  //验证
+  validation validateDates on save { field matnr; }
+
+}
+
+、、、、、、、、、、、、、、、、、、、、、、、、、、、、、、、、
+
+managed implementation in class ZBP_R_TEST_TABLE001 unique;
+strict ( 2 );
+with draft;
+extensible;
+define behavior for ZR_TEST_TABLE001 alias ZrTestTable001
+persistent table ZTEST_TABLE001
+extensible
+draft table ZTEST_TABLE001_D
+etag master Locallastchangedat
+lock master total etag Lastchangedat
+authorization master( global )
+{
+  field ( mandatory : create )
+   Matnr;
+
+  field ( readonly )
+   Localcreatedby,
+   Localcreatedat,
+   Locallastchangedby,
+   Locallastchangedat,
+   Lastchangedat;
+
+  field ( readonly : update )
+   Matnr;
+
+
+  create;
+  update;
+  delete;
+
+
+
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Edit;
+  draft action Resume;
+  draft determine action Prepare;
+
+  action updatemt result [1] $self;
+
+
+  mapping for ZTEST_TABLE001 corresponding extensible
+  {
+    Matnr = MATNR;
+    Maktx = MAKTX;
+    Localcreatedby = LOCALCREATEDBY;
+    Localcreatedat = LOCALCREATEDAT;
+    Locallastchangedby = LOCALLASTCHANGEDBY;
+    Locallastchangedat = LOCALLASTCHANGEDAT;
+    Lastchangedat = LASTCHANGEDAT;
+  }
+
+}

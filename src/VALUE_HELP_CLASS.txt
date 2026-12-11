@@ -1,0 +1,121 @@
+CLASS zcl_get_customs_name_f4_value DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+
+    INTERFACES if_rap_query_provider .
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+
+CLASS ZCL_GET_CUSTOMS_NAME_F4_VALUE IMPLEMENTATION.
+
+
+  METHOD if_rap_query_provider~select.
+    DATA lt_output TYPE TABLE OF zgyvh_customsno.
+    DATA ls_output TYPE  zgyvh_customsno.
+    DATA: lt_responseout LIKE lt_output,
+          ls_responseout LIKE LINE OF lt_responseout.
+
+    TYPES: BEGIN OF ty_range_option,
+             sign   TYPE c LENGTH 1,
+             option TYPE c LENGTH 2,
+             low    TYPE string,
+             high   TYPE string,
+           END OF ty_range_option.
+    DATA lt_conditionrecord TYPE STANDARD TABLE OF ty_range_option WITH EMPTY KEY.
+    DATA ls_conditionrecord TYPE ty_range_option.
+    "获取传过来的数据
+    DATA(lv_top)           = io_request->get_paging( )->get_page_size( ).
+    DATA(lv_skip)          = io_request->get_paging( )->get_offset( ).
+    DATA(lv_max_rows) = COND #( WHEN lv_top = if_rap_query_paging=>page_size_unlimited THEN 0
+                                  ELSE lv_top ).
+    TRY.
+        DATA(lt_clause)        = io_request->get_filter( )->get_as_ranges( ).
+      CATCH cx_rap_query_filter_no_range.
+        "handle exception
+    ENDTRY.
+    DATA(lt_parameter)     = io_request->get_parameters( ).
+    DATA(lt_fields)        = io_request->get_requested_elements( ).
+    DATA(lt_sort)          = io_request->get_sort_elements( ).
+
+    TRY.
+        DATA(lt_filter_cond) = io_request->get_filter( )->get_as_ranges( ).
+      CATCH cx_rap_query_filter_no_range INTO DATA(lx_no_sel_option).
+    ENDTRY
+    .
+    LOOP AT lt_filter_cond INTO DATA(ls_filter_cond).
+
+      IF  ls_filter_cond-name = 'BOIFORMALNO'.
+        DATA(lt_boiformalno) = ls_filter_cond-range[].
+      ENDIF.
+      IF  ls_filter_cond-name = 'CUSTOMSNO'.
+        DATA(lt_customsno) = ls_filter_cond-range[].
+      ENDIF.
+      IF  ls_filter_cond-name = 'PLANT'.
+        DATA(lt_plant) = ls_filter_cond-range[].
+      ENDIF.
+    ENDLOOP.
+
+    IF lt_boiformalno IS NOT INITIAL.
+      READ TABLE lt_boiformalno INTO DATA(ls_boiformalno) INDEX 1.
+      IF sy-subrc = 0.
+        DATA(lv_boiformalno) = ls_boiformalno-low.
+      ENDIF.
+    ENDIF.
+
+    DATA domain_name  TYPE sxco_ad_object_name  .
+    DATA pos TYPE i.
+    DATA lv_falg TYPE c.
+    TRY.
+        IF lv_boiformalno = '*'.
+          CLEAR lt_boiformalno.
+        ENDIF.
+        SELECT
+          a~boiformalno,
+          b~customsno,
+          a~plantcode
+          FROM zmmt019 AS a
+          LEFT JOIN zmmt020 AS b ON a~boiformalno = b~boiformalno AND a~plantcode = b~plant
+          WHERE a~boiformalno IN @lt_boiformalno
+          AND   b~customsno IN @lt_customsno
+          AND  a~plantcode IN @lt_plant
+          INTO TABLE @DATA(lt_data).
+        LOOP AT lt_data INTO DATA(ls_data).
+          ls_output-customsno = ls_data-customsno.
+          ls_output-boiformalno = ls_data-boiformalno.
+          ls_output-plant = ls_data-plantcode.
+          APPEND ls_output TO lt_output.
+          pos += 1.
+        ENDLOOP.
+        DATA lv_line TYPE int8.
+        lv_line = pos.
+
+        SORT lt_output BY boiformalno customsno.
+        lv_max_rows = lv_skip + lv_top.
+        IF lv_skip > 0.
+          lv_skip = lv_skip + 1.
+        ENDIF.
+
+        CLEAR: lt_responseout.
+        LOOP AT lt_output ASSIGNING FIELD-SYMBOL(<lfs_out_line_item>) FROM lv_skip TO lv_max_rows.
+          ls_responseout = <lfs_out_line_item>.
+          APPEND ls_responseout TO lt_responseout.
+        ENDLOOP.
+
+        io_response->set_total_number_of_records( lines( lt_responseout ) ) .
+        io_response->set_data( lt_responseout ).
+      CATCH cx_root INTO DATA(exception).
+        DATA(exception_message) = cl_message_helper=>get_latest_t100_exception( exception )->if_message~get_longtext( ).
+
+        DATA(exception_t100_key) = cl_message_helper=>get_latest_t100_exception( exception )->t100key.
+
+        "do some exception handling
+
+    ENDTRY.
+  ENDMETHOD.
+ENDCLASS.

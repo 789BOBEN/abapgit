@@ -1,0 +1,63 @@
+@Metadata.layer: #CORE
+annotate entity ZC_SES_PARENT with
+{
+  @UI.facet: [
+      /* Header Fecets and Datapoints */
+      { purpose: #HEADER,             id:'HDR_USER',        type: #DATAPOINT_REFERENCE,      position: 10, targetQualifier: 'end_user'                                             },
+      { purpose: #HEADER,             id:'HDR_FILE',        type: #DATAPOINT_REFERENCE,      position: 20, targetQualifier: 'Local_Last_Changed_At'                                },
+      { purpose: #HEADER,             id:'HDR_STATUS',      type: #DATAPOINT_REFERENCE,      position: 30, targetQualifier: 'status'                                               },
+      /**/
+     { label: '文件类型',    id: 'Type',         type: #IDENTIFICATION_REFERENCE,     position: 9  ,  purpose: #STANDARD },
+  //**----  Body facets
+      { label: '文件上传',    id: 'Attachment',     type: #COLLECTION,               position: 10                                                                        },
+  //      { label: 'Invoice Details',     id: 'Invoicedet',     type: #IDENTIFICATION_REFERENCE, position: 10,                             parentId: 'File',        purpose: #STANDARD },
+
+      {                               id: 'Upload',         type: #FIELDGROUP_REFERENCE,     position: 20  ,targetQualifier: 'Upload', parentId: 'Attachment',  purpose: #STANDARD },
+  //** --- Excel data Facet **
+      { label: 'Excel数据',          id: 'Data',           type: #LINEITEM_REFERENCE,       position: 30,  targetElement: '_ses_excel', parentId: 'Attachment', purpose: #STANDARD } ]// , hidden: #(HideExcel) } ]
+
+  @UI: { lineItem:       [ { position: 10, importance: #HIGH , label: '用户编号'}  ] ,
+  //         identification: [ { position: 10 , label: 'Person Responsible' } ],
+                       //      { type: #FOR_ACTION, dataAction: 'uploadExcelData', label: 'Validate and Show' } ] ,
+           dataPoint:        { title: '用户编号', targetValueElement: 'end_user' } }
+  end_user;
+  @UI: { lineItem:       [ { position: 20, importance: #HIGH , label: '执行状态'} ] ,
+  //         identification: [ { position: 20 , label: 'Processing Status' } ] ,
+         dataPoint:        { title: '执行状态', targetValueElement: 'status' ,criticality: 'CriticalityStatus' ,criticalityRepresentation: #WITHOUT_ICON} }
+  status;
+
+  //  @UI: { fieldGroup:     [ { position: 49, qualifier: 'Type' ,   label: 'FileType'} ]}
+  @UI: { identification: [ { position: 1 , label: '上传文件名称' } ] }
+  @Consumption.valueHelpDefinition: 
+      [{ entity: { name : 'ZI_DOMAIN_FIX_VAL' , element: 'low' } ,
+         additionalBinding: [{ element: 'domain_name',
+                               localConstant: 'ZDE_FILE_TYPE', usage: #FILTER }]
+                               , distinctValues: true
+                               }]
+//  @Consumption.filter.mandatory: true                             
+  //  @UI: { dataPoint:        { title: 'Responsible Person', targetValueElement: 'filetype' } }
+  FileType;
+
+  //  @UI: { fieldGroup:     [ { position: 48, qualifier: 'Number' , label: 'FileType'} ]}
+  @UI: { identification: [ { position: 2 , label: '上传字段数量' } ] }
+    @UI.hidden: true
+  //  @UI: { dataPoint:        { title: 'Responsible Person', targetValueElement: 'filednumber' } }
+  FiledNumber;
+  @UI: { identification: [ { position: 2 , label: '下载模板'  } ] }
+//    @UI.hidden: true
+  //  @UI: { dataPoint:        { title: 'Responsible Person', targetValueElement: 'filednumber' } }
+  UploadFile;
+  
+  @UI: { fieldGroup:     [ { position: 50, qualifier: 'Upload' , label: 'Attachment'} ]}
+  //  @UI: { identification: [ { position: 30 , label: 'File' } ] }
+  Attachment;
+  @UI: { identification: [ { position: 51 , label: '报错消息'  } ] }
+  Message;
+  
+  @UI.hidden: true
+  MimeType;
+  @UI.hidden: true
+  Filename;
+  @UI: { dataPoint:{ title: '最后更改时间', targetValueElement: 'Local_Last_Changed_At' } }
+  Local_Last_Changed_At;
+}

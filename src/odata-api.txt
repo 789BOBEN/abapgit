@@ -1,0 +1,530 @@
+package net.xw.wms.call.sapcloud;
+
+import lombok.Data;
+
+@Data
+public class SapApi {
+    // 生产订单
+    protected static final String PROD_ORDER_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2";
+
+    protected static final String TO_PROD_ORDER_ITEM_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2('?')/to_ProductionOrderItem";
+    // 生产订单组件
+    protected static final String PROD_ORDER_COMP_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderComponent_2";
+    // 生产订单删除标志
+    protected static final String PROD_ORDER_DELFLAG = "/API_PRODUCTION_ORDER_2_SRV/DeletionFlagOrder?ManufacturingOrder=%27?1%27";
+    // 批次
+    protected static final String TO_BATCH_CHARC_API = "/API_BATCH_SRV/Batch(Material='?1',BatchIdentifyingPlant='?2',Batch='?3')/to_BatchCharc";
+
+    protected static final String BATCH_API = "/API_BATCH_SRV/Batch";
+
+    protected static final String BATCH_CLASS_API = "/API_BATCH_SRV/BatchClass";
+
+    protected static final String BATCH_CHARC_API = "/API_BATCH_SRV/BatchCharc";
+
+    protected static final String BATCH_CHARC_VAL_API = "/API_BATCH_SRV/BatchCharcValue";
+
+    protected static final String TO_BATCH_CHARC_VAL_API = "/API_BATCH_SRV/BatchCharc(Material='?1',BatchIdentifyingPlant='?2',Batch='?3',CharcInternalID='?4')/to_BatchCharcValue";
+    // 物料
+    protected static final String PRODUCT_API = "/API_PRODUCT_SRV/A_Product";
+    //客户物料
+    protected static final String CUSTOMER_MATERIAL_API = "/API_CUSTOMER_MATERIAL_SRV/A_CustomerMaterial";
+
+    protected static final String PRODUCT_DESC_API = "/API_PRODUCT_SRV/A_ProductDescription(Product='?1',Language='?2')";
+
+    // 库存
+    protected static final String MAT_STOCK_API = "/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod";
+
+    // 检验批
+    public static final String INSPECTION_LOT_API = "/API_INSPECTIONLOT_SRV/A_InspectionLot";
+
+    public static final String INSPECTION_LOT_USAGE_DEC_API  = "/API_INSPECTIONLOT_SRV/A_InspLotUsageDecision";
+
+    public static final String INSPECTION_LOT_STATUS_API = "/API_INSPECTIONLOT_SRV/A_InspectionLotWithStatus";
+
+    // 业务伙伴(供应商，客户）
+    protected static final String BUSINESS_PARTNER_API = "/API_BUSINESS_PARTNER/A_BusinessPartner";
+
+    // 采购订单
+    protected static final String PURCHASE_ORDER_API = "/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrder";
+
+    // 采购申请
+    protected static final String PURCHASE_REQN_API = "/API_PURCHASEREQ_PROCESS_SRV/A_PurchaseRequisitionItem";
+
+    // 采购申请账户分配
+    protected static final String PURCHASE_REQN_ACCTASS_API = "/API_PURCHASEREQ_PROCESS_SRV/A_PurReqnAcctAssgmt";
+
+    // 委外采购订单组件
+    protected static final String PO_SUB_COMP_API = "/API_PURCHASEORDER_PROCESS_SRV/A_POSubcontractingComponent";
+
+    // 计划订单
+    protected static final String PLANNED_ORDER_API = "/API_PLANNED_ORDERS/A_PlannedOrder";
+
+    // 物料凭证
+    protected static final String MAT_DOC_HEADER = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+
+    //冲销物料凭证
+    protected static final String CANCEL_MAT_DOC_HEADER = "/API_MATERIAL_DOCUMENT_SRV/CancelItem";
+
+    // 销售订单
+    protected static final String SALES_ORDER_API = "/API_SALES_ORDER_SRV/A_SalesOrder";
+
+    // 工艺路线
+    protected static final String PROD_ROUTING_API = "/API_PRODUCTION_ROUTING/ProductionRoutingHeader";
+
+    //工艺路线工序
+    protected static final String PROD_ROUTING_OPERA_API = "/API_PRODUCTION_ROUTING/ProductionRoutingOperation";
+
+    // BOM
+    protected static final String BILL_OF_MAT_API = "/API_BILL_OF_MATERIAL_SRV/A_BillOfMaterial";
+
+    // 物料工厂
+    protected static final String PRODUCT_PLANT_API = "/API_PRODUCT_SRV/A_ProductPlant";
+
+    // 生产报工
+    public static final String ProdnOrdConf2 = "/API_PROD_ORDER_CONFIRMATION_2_SRV/ProdnOrdConf2";
+
+    // 生产入库
+    public static final String A_MaterialDocumentHeader = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+
+    //销售交货
+    public static final String PostGoodsIssue="/API_OUTBOUND_DELIVERY_SRV;v=0002/PostGoodsIssue";
+
+    //反向销售交货
+    public static final String ReverseGoodsIssue="/API_OUTBOUND_DELIVERY_SRV;v=0002/ReverseGoodsIssue";
+
+
+    //销售交货
+    public static final String UpdatePostGoodsIssue="/API_OUTBOUND_DELIVERY_SRV;v=2/A_OutbDeliveryHeader";
+    //查询
+    public static final String A_DeliveryHeader = "/API_OUTBOUND_DELIVERY_SRV;v=0002/A_OutbDeliveryHeader";
+
+    //盘点
+    public static final String INVENTORY_API="/API_PHYSICAL_INVENTORY_DOC_SRV/A_PhysInventoryDocHeader";
+    //盘点行
+    public static final String INVENTORY_ITEM_API="/API_PHYSICAL_INVENTORY_DOC_SRV/A_PhysInventoryDocItem";
+    //盘点提交差异
+    public static final String DIFFERENCES_INVENTORY_API ="/API_PHYSICAL_INVENTORY_DOC_SRV/PostDifferences";
+    //正向销售退货
+    public static final String PostGoodsReceipt="/API_CUSTOMER_RETURNS_DELIVERY_SRV;v=2/PostGoodsReceipt";
+    public static final String A_ReturnsDeliveryHeader = "/API_CUSTOMER_RETURNS_DELIVERY_SRV/A_ReturnsDeliveryHeader";
+
+}
+
+        String token = "";
+        String eTag = "";
+        String cookie = "";
+        try {
+            HttpResponse getResult = HttpRequest.get(url + "?$top=1")
+                    .header("Authorization", "Basic " + base64Credentials)
+                    .header("Accept", "application/json")
+                    .header("Content-Type", "application/json")
+                    .header("x-csrf-token", "fetch")
+                    .execute();
+            token = getResult.header("x-csrf-token");
+            eTag = getResult.header("etag");
+            cookie = getResult.header("set-cookie");
+
+            log.info("Token------" + token);
+            log.info("eTag------" + eTag);
+            log.info("cookie------" + cookie);
+
+            JSONObject obj = new JSONObject();
+            obj.set("x-csrf-token", token);
+            obj.set("etag", eTag);
+            obj.set("Cookie", cookie);
+			
+			String loginToken = request.getHeader("X-Access-Token");
+		String username = StringUtils.isBlank(loginToken) ? "ADMIN" : JwtUtil.getUsername(loginToken);
+		// String plainCredentials = this.api.getUserName() + ":" +
+		// this.api.getPassword();
+		String plainCredentials = "WMS_TEST:WLDMYToknpfgneTjJEMvNU7QuLbDjemJWBaGT&an";
+
+		String base64Credentials = new String(
+				org.apache.tomcat.util.codec.binary.Base64.encodeBase64(plainCredentials.getBytes()));
+
+		String url =
+				// "https://my300416.saps4hanacloud.cn/sap/opu/odata/sap/API_PRODUCT_SRV/A_Product?$filter=LastChangeDateTime
+				// ge datetimeoffset'2024-05-01T00:59:57' and LastChangeDateTime le
+				// datetimeoffset'2025-05-08T01:59:57'&$top=10000&$expand=to_Description,to_Plant,to_Plant/to_ProductWorkScheduling,to_Plant/to_StorageLocation,to_Plant/to_ProductSupplyPlanning,to_SalesDelivery,to_Plant/to_ProductPlantProcurement,to_ProductSalesTax,to_Plant/to_PlantQualityMgmt,to_Valuation,to_Valuation/to_ValuationCosting,to_ProductUnitsOfMeasure";
+				//"https://my300416.saps4hanacloud.cn/sap/opu/odata/sap/API_PRODUCT_SRV/A_Product?$filter=LastChangeDateTime ge datetimeoffset'2024-05-01T00:59:57' and LastChangeDateTime le datetimeoffset'2025-05-08T01:59:57'&$top=1000&$select=Id,Product,ProductType,LastChangeDate";
+
+		//"https://my300416-api.saps4hanacloud.cn/sap/opu/odata/sap/YY1_MATDOC_MOVE_CDS/YY1_MATDOC_MOVE?$filter=MaterialDocumentYear eq'2020' and MaterialDocument eq '4900000479'&$select=MaterialDocument,MaterialDocumentItem,MaterialDocumentYear";
+			
+				"https://my300416-api.saps4hanacloud.cn/sap/opu/odata/sap/YY1_MATDOC_CDS"
+				+ "/YY1_MATDOC(guid'fa163e0f-3d4a-1fe0-9791-c53780744a21') ";//?$filter=Field001 eq 'test1' &$select=Field001,SAP_Description,Field002
+		//guid'fa163e0f-3d4a-1fe0-9791-c53780744a21写法不能改为SAP_UUID='fa163e0f-3d4a-1fe0-9791-c53780744a21'
+		
+		JSONObject postDataJson = new JSONObject();
+		//postDataJson.put("Field001", "2021");
+		postDataJson.put("SAP_Description", "desc");
+		postDataJson.put("Field002", "test2");
+		//postDataJson.put("SAP_UUID", "fa163e0f-3d4a-1fe0-9792-569b629bea21");
+	 
+		
+		
+		//String sapResult = ((HttpRequest) ((HttpRequest) HttpRequest.post(url).header("Authorization",
+		//		"Basic " + base64Credentials)).header("Accept", "application/json")).form(postDataJson).execute()//
+		//		.body();
+		
+		
+ 
+  
+        JSONObject getObj = APIFunction.getAPI(url + "?$top=1" , base64Credentials);// 
+        log.info("推送sap登录结果：{}", getObj.toString());
+        HttpResponse response = null;
+     
+            HttpClient client = HttpClientBuilder.create().build();
+            String sapResult2 = HttpRequest.delete(url)//.post->新增，patch->修改，部分字段修改，get->查询,put->修改，所有字段修改
+                    .header("Authorization", "Basic " + base64Credentials)
+                    .header("Accept", "application/json")
+                    .header("Content-Type", "application/json")
+                    .header("Cookie", getObj.getStr("Cookie"))
+                    .header("x-csrf-token", getObj.getStr("x-csrf-token"))
+                    .header("Accept-Language", "zh-CN")
+                    .body(postDataJson.toString())
+                    .execute()
+                    .body();
+					
+					//
+// Source code recreated from a .class file by IntelliJ IDEA
+// (powered by FernFlower decompiler)
+//
+        String token = "";
+        String eTag = "";
+        String cookie = "";
+        try {
+            HttpResponse getResult = HttpRequest.get(url + "?$top=1")
+                    .header("Authorization", "Basic " + base64Credentials)
+                    .header("Accept", "application/json")
+                    .header("Content-Type", "application/json")
+                    .header("x-csrf-token", "fetch")
+                    .execute();
+            token = getResult.header("x-csrf-token");
+            eTag = getResult.header("etag");
+            cookie = getResult.header("set-cookie");
+
+            log.info("Token------" + token);
+            log.info("eTag------" + eTag);
+            log.info("cookie------" + cookie);
+
+            JSONObject obj = new JSONObject();
+            obj.set("x-csrf-token", token);
+            obj.set("etag", eTag);
+            obj.set("Cookie", cookie);
+            return obj;
+        } catch (Exception e) {
+            log.error("get错误-----" + e.toString());
+            throw new RuntimeException("get错误-----" + e.toString());
+        }
+package net.xw.api.config;
+
+public class SapApi {
+    protected static final String PROD_ORDER_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2";
+    protected static final String PROD_ORDER_STATUS_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderStatus_2";
+    protected static final String TO_PROD_ORDER_ITEM_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2('?')/to_ProductionOrderItem";
+    protected static final String PROD_ORDER_COMP_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderComponent_2";
+    protected static final String PROD_ORDER_DELFLAG = "/API_PRODUCTION_ORDER_2_SRV/DeletionFlagOrder?ManufacturingOrder=%27?1%27";
+    protected static final String TO_BATCH_CHARC_API = "/API_BATCH_SRV/Batch(Material='?1',BatchIdentifyingPlant='?2',Batch='?3')/to_BatchCharc";
+    protected static final String BATCH_API = "/API_BATCH_SRV/Batch";
+    protected static final String BATCH_CLASS_API = "/API_BATCH_SRV/BatchClass";
+    protected static final String BATCH_CHARC_API = "/API_BATCH_SRV/BatchCharc";
+    protected static final String BATCH_CHARC_VAL_API = "/API_BATCH_SRV/BatchCharcValue";
+    protected static final String TO_BATCH_CHARC_VAL_API = "/API_BATCH_SRV/BatchCharc(Material='?1',BatchIdentifyingPlant='?2',Batch='?3',CharcInternalID='?4')/to_BatchCharcValue";
+    protected static final String PRODUCT_API = "/API_PRODUCT_SRV/A_Product";
+    protected static final String PRODUCT_SALE_API = "/API_PRODUCT_SRV/A_ProductSalesDelivery";
+    protected static final String PRODUCT_SALE_TAX_API = "/API_PRODUCT_SRV/A_ProductSalesTax";
+    protected static final String PRODUCT_DESC_API = "/API_PRODUCT_SRV/A_ProductDescription(Product='?1',Language='?2')";
+    protected static final String PRODUCT_DESCRIPTION_API = "/API_PRODUCT_SRV/A_ProductDescription";
+    protected static final String PRODUCT_SUPPLY_API = "/API_PRODUCT_SRV/A_ProductSupplyPlanning";
+    protected static final String MAT_STOCK_API = "/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod";
+    protected static final String INSPECTION_LOT_API = "/API_INSPECTIONLOT_SRV/A_InspectionLot";
+    protected static final String INSPECTION_LOT_USAGE_DEC_API = "/API_INSPECTIONLOT_SRV/A_InspLotUsageDecision";
+    protected static final String BUSINESS_PARTNER_API = "/API_BUSINESS_PARTNER/A_BusinessPartner";
+    protected static final String BUSINESS_PARTNER_ADDRESS_API = "/API_BUSINESS_PARTNER/A_BusinessPartner('{BusinessPartner}')/to_BusinessPartnerAddress";
+    protected static final String BUSINESS_PARTNER_PHONE_API = "/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='{BusinessPartner}',AddressID='{AddressID}')/to_PhoneNumber";
+    protected static final String BUSINESS_PARTNER_EMAIL_API = "/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='{BusinessPartner}',AddressID='{AddressID}')/to_EmailAddress";
+    protected static final String BUSINESS_PARTNER_BANK_API = "/API_BUSINESS_PARTNER/A_BusinessPartner('{BusinessPartner}')/to_BusinessPartnerBank";
+    protected static final String PURCHASE_ORDER_API = "/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrder";
+    protected static final String PUR_ORD_PRICING_ELEMENT_API = "/API_PURCHASEORDER_PROCESS_SRV/A_PurOrdPricingElement";
+    protected static final String PUR_ORD_ITEM_API = "/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrderItem(PurchaseOrder='{PurchaseOrder}',PurchaseOrderItem='{PurchaseOrderItem}')/to_AccountAssignment";
+    protected static final String PURCHASE_REQN_API = "/API_PURCHASEREQ_PROCESS_SRV/A_PurchaseRequisitionItem";
+    protected static final String PURCHASE_REQN_ACCTASS_API = "/API_PURCHASEREQ_PROCESS_SRV/A_PurReqnAcctAssgmt";
+    protected static final String PO_SUB_COMP_API = "/API_PURCHASEORDER_PROCESS_SRV/A_POSubcontractingComponent";
+    protected static final String PLANNED_ORDER_API = "/API_PLANNED_ORDERS/A_PlannedOrder";
+    protected static final String MAT_DOC_HEADER = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+    protected static final String SALES_ORDER_API = "/API_SALES_ORDER_SRV/A_SalesOrder";
+    protected static final String SALES_ORDER_ITEM_API = "/API_SALES_ORDER_SRV/A_SalesOrderItem";
+    protected static final String SALES_ORDER_SCHEDULE_API = "/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine";
+    protected static final String SALES_ORDER_ITEM_PRICE_API = "/API_SALES_ORDER_SRV/A_SalesOrderItemPrElement";
+    protected static final String MATERIAL_ORDER_API = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+    protected static final String PROD_ROUTING_API = "/API_PRODUCTION_ROUTING/ProductionRoutingHeader";
+    protected static final String PROD_ROUTING_OPERA_API = "/API_PRODUCTION_ROUTING/ProductionRoutingOperation";
+    protected static final String BILL_OF_MAT_API = "/API_BILL_OF_MATERIAL_SRV/A_BillOfMaterial";
+    protected static final String PRODUCT_PLANT_API = "/API_PRODUCT_SRV/A_ProductPlant";
+    public static final String ProdnOrdConf2 = "/API_PROD_ORDER_CONFIRMATION_2_SRV/ProdnOrdConf2";
+    public static final String A_MaterialDocumentHeader = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+    public static final String A_SupplierInvoice = "/API_SUPPLIERINVOICE_PROCESS_SRV/A_SupplierInvoice";
+    public static final String A_BillingDocument = "/API_BILLING_DOCUMENT_SRV/A_BillingDocument";
+    public static final String A_DeliveryHeader = "/API_OUTBOUND_DELIVERY_SRV;v=0002/A_OutbDeliveryHeader";
+    public static final String A_DeliveryHeaderReturn = "/API_CUSTOMER_RETURNS_DELIVERY_SRV;v=0002/A_ReturnsDeliveryHeader";
+    public static final String A_OperationalAcctgDocItemCube = "/API_OPLACCTGDOCITEMCUBE_SRV/A_OperationalAcctgDocItemCube";
+    public static final String A_InspectionLot = "/API_INSPECTIONLOT_SRV/A_InspectionLot";
+    public static final String API_PRODUCTION_ROUTING = "/API_PRODUCTION_ROUTING/ProductionRoutingOperation";
+    public static final String A_BillingDocumentItemPrcgElmnt = "/API_BILLING_DOCUMENT_SRV/A_BillingDocumentItemPrcgElmnt";
+    public static final String A_SalesOrderItemPrElement = "/API_SALES_ORDER_SRV/A_SalesOrderItemPrElement";
+	//销售订单Return,寄售退货订单.
+    public static final String A_CUSTOMER_RETURN = "/API_CUSTOMER_RETURN_SRV/A_CustomerReturn";
+    public static final String A_ProductionOrderOperation = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderOperation_2";
+    public static final String A_CUSTOMER_MATERIAL = "/API_CUSTOMER_MATERIAL_SRV/A_CustomerMaterial";
+    public static final String YY1_PO_INFO = "/YY1_PO_INFO_CDS/YY1_PO_INFO";
+
+    public SapApi() {
+    }
+
+    public boolean equals(final Object o) {
+        if (o == this) {
+            return true;
+        } else if (!(o instanceof SapApi)) {
+            return false;
+        } else {
+            SapApi other = (SapApi)o;
+            return other.canEqual(this);
+        }
+    }
+
+    protected boolean canEqual(final Object other) {
+        return other instanceof SapApi;
+    }
+
+    public int hashCode() {
+        int result = 1;
+        return 1;
+    }
+
+    public String toString() {
+        return "SapApi()";
+    }
+}
+
+
+//
+// Source code recreated from a .class file by IntelliJ IDEA
+// (powered by FernFlower decompiler)
+//
+
+package net.xw.api.config;
+
+public class HuitongApi extends SapApi {
+    public static String prodOrderUrl = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2";
+    public static String prodOrderStatusUrl = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderStatus_2";
+    public static String poInfo = "/YY1_PO_INFO_CDS/YY1_PO_INFO";
+    public static String toProdOrderItemUrl = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2('?')/to_ProductionOrderItem";
+    public static String prodOrderCompUrl = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderComponent_2";
+    public static String toBatchCharcUrl = "/API_BATCH_SRV/Batch(Material='?1',BatchIdentifyingPlant='?2',Batch='?3')/to_BatchCharc";
+    public static String batchUrl = "/API_BATCH_SRV/Batch";
+    public static String batchClassUrl = "/API_BATCH_SRV/BatchClass";
+    public static String batchCharcValUrl = "/API_BATCH_SRV/BatchCharcValue";
+    public static String toBatchCharcValUrl = "/API_BATCH_SRV/BatchCharc(Material='?1',BatchIdentifyingPlant='?2',Batch='?3',CharcInternalID='?4')/to_BatchCharcValue";
+    public static String productUrl = "/API_PRODUCT_SRV/A_Product";
+    public static String productDescUrl = "/API_PRODUCT_SRV/A_ProductDescription(Product='?1',Language='?2')";
+    public static String productDescriptionUrl = "/API_PRODUCT_SRV/A_ProductDescription";
+    public static String productSaleUrl = "/API_PRODUCT_SRV/A_ProductSalesDelivery";
+    public static String productSaleTaxUrl = "/API_PRODUCT_SRV/A_ProductSalesTax";
+    public static String productSupplyUrl = "/API_PRODUCT_SRV/A_ProductSupplyPlanning";
+    public static String matStockUrl = "/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod";
+    public static String inspectionLotUrl = "/API_INSPECTIONLOT_SRV/A_InspectionLot";
+    public static String inspectionLotUsageDecUrl = "/API_INSPECTIONLOT_SRV/A_InspLotUsageDecision";
+    public static String businessPartnerUrl = "/API_BUSINESS_PARTNER/A_BusinessPartner";
+    public static String businessPartner_Address_Url = "/API_BUSINESS_PARTNER/A_BusinessPartner('{BusinessPartner}')/to_BusinessPartnerAddress";
+    public static String businessPartner_Phone_Url = "/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='{BusinessPartner}',AddressID='{AddressID}')/to_PhoneNumber";
+    public static String businessPartner_Email_Url = "/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='{BusinessPartner}',AddressID='{AddressID}')/to_EmailAddress";
+    public static String businessPartner_Bank_Url = "/API_BUSINESS_PARTNER/A_BusinessPartner('{BusinessPartner}')/to_BusinessPartnerBank";
+    public static String purchaseOrderUrl = "/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrder";
+    public static String purchaseOrderItemUrl = "/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrderItem(PurchaseOrder='{PurchaseOrder}',PurchaseOrderItem='{PurchaseOrderItem}')/to_AccountAssignment";
+    public static String purOrdPricingElementApiUrl = "/API_PURCHASEORDER_PROCESS_SRV/A_PurOrdPricingElement";
+    public static String purchaseReqnUrl = "/API_PURCHASEREQ_PROCESS_SRV/A_PurchaseRequisitionItem";
+    public static String poSubCompUrl = "/API_PURCHASEORDER_PROCESS_SRV/A_POSubcontractingComponent";
+    public static String planOrderUrl = "/API_PLANNED_ORDERS/A_PlannedOrder";
+    public static String matDocHeader = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+    public static String prodOrderDelflag = "/API_PRODUCTION_ORDER_2_SRV/DeletionFlagOrder?ManufacturingOrder=%27?1%27";
+    public static String salesOrderUrl = "/API_SALES_ORDER_SRV/A_SalesOrder";
+    public static String salesOrderItemUrl = "/API_SALES_ORDER_SRV/A_SalesOrderItem";
+    public static String salesOrderScheduleUrl = "/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine";
+    public static String salesOrderItemPriceUrl = "/API_SALES_ORDER_SRV/A_SalesOrderItemPrElement";
+    public static String materialOrderUrl = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+    public static String prodRoutingUrl = "/API_PRODUCTION_ROUTING/ProductionRoutingHeader";
+    public static String prodRoutingOperaUrl = "/API_PRODUCTION_ROUTING/ProductionRoutingOperation";
+    public static String billOfMatUrl = "/API_BILL_OF_MATERIAL_SRV/A_BillOfMaterial";
+    public static String purchaseReqnAcctAssUrl = "/API_PURCHASEREQ_PROCESS_SRV/A_PurReqnAcctAssgmt";
+    public static String invoiceUrl = "/API_SUPPLIERINVOICE_PROCESS_SRV/A_SupplierInvoice";
+    public static String biddingDocumentUrl = "/API_BILLING_DOCUMENT_SRV/A_BillingDocument";
+    public static String DeliveryDocumentUrl = "/API_OUTBOUND_DELIVERY_SRV;v=0002/A_OutbDeliveryHeader";
+    public static String DeliveryDocumentReturnUrl = "/API_CUSTOMER_RETURNS_DELIVERY_SRV;v=0002/A_ReturnsDeliveryHeader";
+    public static String billingDocumentItemPrcgElmnt = "/API_BILLING_DOCUMENT_SRV/A_BillingDocumentItemPrcgElmnt";
+    public static String salesOrderItemPrElement = "/API_SALES_ORDER_SRV/A_SalesOrderItemPrElement";
+    public static String productionOrderOperation = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderOperation_2";
+
+    public HuitongApi() {
+    }
+}
+
+
+    public static String prodOrderUrl = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2";
+    public static String prodOrderStatusUrl = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderStatus_2";
+    public static String poInfo = "/YY1_PO_INFO_CDS/YY1_PO_INFO";
+    public static String toProdOrderItemUrl = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2('?')/to_ProductionOrderItem";
+    public static String prodOrderCompUrl = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderComponent_2";
+    public static String toBatchCharcUrl = "/API_BATCH_SRV/Batch(Material='?1',BatchIdentifyingPlant='?2',Batch='?3')/to_BatchCharc";
+    public static String batchUrl = "/API_BATCH_SRV/Batch(Material='?1',BatchIdentifyingPlant='?2',Batch='?3')";--可以修改批次
+    public static String batchClassUrl = "/API_BATCH_SRV/BatchClass";
+    public static String batchCharcValUrl = "/API_BATCH_SRV/BatchCharcValue";
+    public static String toBatchCharcValUrl = "/API_BATCH_SRV/BatchCharc(Material='?1',BatchIdentifyingPlant='?2',Batch='?3',CharcInternalID='?4')/to_BatchCharcValue";
+    public static String productUrl = "/API_PRODUCT_SRV/A_Product";
+    public static String productDescUrl = "/API_PRODUCT_SRV/A_ProductDescription(Product='?1',Language='?2')";
+    public static String productDescriptionUrl = "/API_PRODUCT_SRV/A_ProductDescription";
+    public static String productSaleUrl = "/API_PRODUCT_SRV/A_ProductSalesDelivery";
+    public static String productSaleTaxUrl = "/API_PRODUCT_SRV/A_ProductSalesTax";
+    public static String productSupplyUrl = "/API_PRODUCT_SRV/A_ProductSupplyPlanning";
+    public static String matStockUrl = "/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod";
+    public static String inspectionLotUrl = "/API_INSPECTIONLOT_SRV/A_InspectionLot";
+    public static String inspectionLotUsageDecUrl = "/API_INSPECTIONLOT_SRV/A_InspLotUsageDecision";
+    public static String businessPartnerUrl = "/API_BUSINESS_PARTNER/A_BusinessPartner";
+    public static String businessPartner_Address_Url = "/API_BUSINESS_PARTNER/A_BusinessPartner('{BusinessPartner}')/to_BusinessPartnerAddress";
+    public static String businessPartner_Phone_Url = "/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='{BusinessPartner}',AddressID='{AddressID}')/to_PhoneNumber";
+    public static String businessPartner_Email_Url = "/API_BUSINESS_PARTNER/A_BusinessPartnerAddress(BusinessPartner='{BusinessPartner}',AddressID='{AddressID}')/to_EmailAddress";
+    public static String businessPartner_Bank_Url = "/API_BUSINESS_PARTNER/A_BusinessPartner('{BusinessPartner}')/to_BusinessPartnerBank";
+    public static String purchaseOrderUrl = "/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrder";
+    public static String purchaseOrderItemUrl = "/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrderItem(PurchaseOrder='{PurchaseOrder}',PurchaseOrderItem='{PurchaseOrderItem}')/to_AccountAssignment";
+    public static String purOrdPricingElementApiUrl = "/API_PURCHASEORDER_PROCESS_SRV/A_PurOrdPricingElement";
+    public static String purchaseReqnUrl = "/API_PURCHASEREQ_PROCESS_SRV/A_PurchaseRequisitionItem";
+    public static String poSubCompUrl = "/API_PURCHASEORDER_PROCESS_SRV/A_POSubcontractingComponent";
+    public static String planOrderUrl = "/API_PLANNED_ORDERS/A_PlannedOrder";
+    public static String matDocHeader = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+    public static String prodOrderDelflag = "/API_PRODUCTION_ORDER_2_SRV/DeletionFlagOrder?ManufacturingOrder=%27?1%27";
+    public static String salesOrderUrl = "/API_SALES_ORDER_SRV/A_SalesOrder";
+    public static String salesOrderItemUrl = "/API_SALES_ORDER_SRV/A_SalesOrderItem";
+    public static String salesOrderScheduleUrl = "/API_SALES_ORDER_SRV/A_SalesOrderScheduleLine";
+    public static String salesOrderItemPriceUrl = "/API_SALES_ORDER_SRV/A_SalesOrderItemPrElement";
+    public static String materialOrderUrl = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+    public static String prodRoutingUrl = "/API_PRODUCTION_ROUTING/ProductionRoutingHeader";
+    public static String prodRoutingOperaUrl = "/API_PRODUCTION_ROUTING/ProductionRoutingOperation";
+    public static String billOfMatUrl = "/API_BILL_OF_MATERIAL_SRV/A_BillOfMaterial";
+    public static String purchaseReqnAcctAssUrl = "/API_PURCHASEREQ_PROCESS_SRV/A_PurReqnAcctAssgmt";
+    public static String invoiceUrl = "/API_SUPPLIERINVOICE_PROCESS_SRV/A_SupplierInvoice";
+    public static String biddingDocumentUrl = "/API_BILLING_DOCUMENT_SRV/A_BillingDocument";
+    public static String DeliveryDocumentUrl = "/API_OUTBOUND_DELIVERY_SRV;v=0002/A_OutbDeliveryHeader";
+    public static String DeliveryDocumentReturnUrl = "/API_CUSTOMER_RETURNS_DELIVERY_SRV;v=0002/A_ReturnsDeliveryHeader";
+    public static String billingDocumentItemPrcgElmnt = "/API_BILLING_DOCUMENT_SRV/A_BillingDocumentItemPrcgElmnt";
+    public static String salesOrderItemPrElement = "/API_SALES_ORDER_SRV/A_SalesOrderItemPrElement";
+    public static String productionOrderOperation = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderOperation_2";
+	
+	   // 生产订单
+    protected static final String PROD_ORDER_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2";
+
+    protected static final String TO_PROD_ORDER_ITEM_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrder_2('?')/to_ProductionOrderItem";
+
+    // 生产订单组件
+    protected static final String PROD_ORDER_COMP_API = "/API_PRODUCTION_ORDER_2_SRV/A_ProductionOrderComponent_2";
+
+    // 生产订单删除标志
+    protected static final String PROD_ORDER_DELFLAG = "/API_PRODUCTION_ORDER_2_SRV/DeletionFlagOrder?ManufacturingOrder=%27?1%27";
+
+    // 批次
+    protected static final String TO_BATCH_CHARC_API = "/API_BATCH_SRV/Batch(Material='?1',BatchIdentifyingPlant='?2',Batch='?3')/to_BatchCharc";
+
+//    protected static final String BATCH_API = "/API_BATCH_SRV/Batch(Material='?1',BatchIdentifyingPlant='?2',Batch='?3')";
+
+    protected static final String BATCH_API = "/API_BATCH_SRV/Batch";
+
+    protected static final String BATCH_CLASS_API = "/API_BATCH_SRV/BatchClass";
+
+    protected static final String BATCH_CHARC_API = "/API_BATCH_SRV/BatchCharc";
+
+    protected static final String BATCH_CHARC_VAL_API = "/API_BATCH_SRV/BatchCharcValue";
+
+    protected static final String TO_BATCH_CHARC_VAL_API = "/API_BATCH_SRV/BatchCharc(Material='?1',BatchIdentifyingPlant='?2',Batch='?3',CharcInternalID='?4')/to_BatchCharcValue";
+
+    // 物料
+    protected static final String PRODUCT_API = "/API_PRODUCT_SRV/A_Product";
+
+    protected static final String PRODUCT_DESC_API = "/API_PRODUCT_SRV/A_ProductDescription(Product='?1',Language='?2')";
+
+    // 库存
+    protected static final String MAT_STOCK_API = "/API_MATERIAL_STOCK_SRV/A_MatlStkInAcctMod";
+
+    // 检验批
+    protected static final String INSPECTION_LOT_API = "/API_INSPECTIONLOT_SRV/A_InspectionLot";
+
+    protected static final String INSPECTION_LOT_USAGE_DEC_API  = "/API_INSPECTIONLOT_SRV/A_InspLotUsageDecision";
+
+    // 业务伙伴(供应商，客户）
+    protected static final String BUSINESS_PARTNER_API = "/API_BUSINESS_PARTNER/A_BusinessPartner";
+
+    // 采购订单
+    protected static final String PURCHASE_ORDER_API = "/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrder";
+
+    // 采购申请
+    protected static final String PURCHASE_REQN_API = "/API_PURCHASEREQ_PROCESS_SRV/A_PurchaseRequisitionItem";
+
+    // 采购申请账户分配
+    protected static final String PURCHASE_REQN_ACCTASS_API = "/API_PURCHASEREQ_PROCESS_SRV/A_PurReqnAcctAssgmt";
+
+    // 委外采购订单组件
+    protected static final String PO_SUB_COMP_API = "/API_PURCHASEORDER_PROCESS_SRV/A_POSubcontractingComponent";
+
+    // 计划订单
+    protected static final String PLANNED_ORDER_API = "/API_PLANNED_ORDERS/A_PlannedOrder";
+
+    // 物料凭证
+    protected static final String MAT_DOC_HEADER = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+
+    // 销售订单
+    protected static final String SALES_ORDER_API = "/API_SALES_ORDER_SRV/A_SalesOrder";
+
+    // 工艺路线
+    protected static final String PROD_ROUTING_API = "/API_PRODUCTION_ROUTING/ProductionRoutingHeader";
+
+    //工艺路线工序
+    protected static final String PROD_ROUTING_OPERA_API = "/API_PRODUCTION_ROUTING/ProductionRoutingOperation";
+
+    // BOM
+    protected static final String BILL_OF_MAT_API = "/API_BILL_OF_MATERIAL_SRV/A_BillOfMaterial";
+
+    // 物料工厂
+    protected static final String PRODUCT_PLANT_API = "/API_PRODUCT_SRV/A_ProductPlant";
+
+    // 生产报工
+    public static final String ProdnOrdConf2 = "/API_PROD_ORDER_CONFIRMATION_2_SRV/ProdnOrdConf2";
+
+    // 生产入库
+    public static final String A_MaterialDocumentHeader = "/API_MATERIAL_DOCUMENT_SRV/A_MaterialDocumentHeader";
+
+    //物料描述CDS
+    protected static final String MAT_TEXT_CDS = "/YY1_MAT_TEXT_CDS/YY1_MAT_TEXT";
+
+    //物料基本信息CDS
+    protected static final String MAT_BASE_INFO_CDS = "/YY1_MAT_BASE_INFO_CDS/YY1_MAT_BASE_INFO";
+
+    //物料成本价格CDS
+	//	I_InventoryPriceByKeyDate	
+    protected static final String MAT_COST_PRICE_CDS = "/YY1_MAT_COST_PRICE_CDS/YY1_MAT_COST_PRICE";
+
+    //物料价格CDS
+	//	I_InventoryPriceByKeyDate
+    protected static final String MAT_PRICE_CDS = "/YY1_MAT_PRICE_CDS/YY1_MAT_PRICE";
+
+    //工单组件CDS
+	//I_ManufacturingOrder join I_MfgOrderOperationComponent on Reservation = I_ManufacturingOrder.Reservation
+    protected static final String MAKE_ORDER_COMPONENT_CDS = "/YY1_MAKE_ORDER_COMPONENT_CDS/YY1_MAKE_ORDER_COMPONENT";
+
+    //工单领料
+	//I_MaterialDocumentItem 关联 _I_ManufacturingOrder join ManufacturingOrder = I_MaterialDocumentItem.OrderID
+    protected static final String MAKE_ORDER_WITHDRAW_CDS = "/YY1_MO_WITHDRAW_CDS/YY1_MO_WITHDRAW";
+
+    // 计划订单转换CDS
+	//I_PlannedOrder join _I_SalesOrderItem  on SalesOrder = I_PlannedOrder.SalesOrder and SalesOrderItem = I_PlannedOrder.SalesOrderItem
+    protected static final String PLANED_ORDER_CONV_CDS = "/YY1_PLANED_ORDER_CONV_CDS/YY1_PLANED_ORDER_CONV";
+    // 计划订单转换API
+    protected static final String PLANED_ORDER_CONV_API = "/API_PRODUCTION_ORDER_2_SRV/ConvertPlndOrder";
+
+

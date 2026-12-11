@@ -1,0 +1,501 @@
+CLASS zgycl_bom_mlt DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_range_option,
+             sign   TYPE c LENGTH 1,
+             option TYPE c LENGTH 2,
+             low    TYPE string,
+             high   TYPE string,
+           END OF ty_range_option.
+    DATA gt_range_option TYPE TABLE OF ty_range_option.
+    TYPES: BEGIN OF ty_mq,
+*             top_material TYPE matnr,
+             plant    type werks_d,
+             material TYPE matnr,
+             quantity TYPE ZDE_MENGE_23,
+             ProductType  TYPE mtart,
+           END OF ty_mq.
+    DATA gt_mq TYPE TABLE OF ty_mq.
+    INTERFACES if_oo_adt_classrun .
+    METHODS get_material_stock
+      IMPORTING
+        it_material LIKE gt_range_option
+        it_plant    LIKE gt_range_option
+      EXPORTING
+        et_mq       LIKE gt_mq.
+
+    METHODS get_material_type
+      IMPORTING
+        iv_material TYPE matnr
+      changing
+        ev_type    TYPE mtart.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    METHODS set_current_qty
+      IMPORTING
+        iv_level   TYPE zde_bom_level
+        iv_menge   TYPE ZDE_MENGE_23
+      CHANGING
+        ev_menge1  TYPE menge_d
+        ev_menge2  TYPE menge_d
+        ev_menge3  TYPE menge_d
+        ev_menge4  TYPE menge_d
+        ev_menge5  TYPE menge_d
+        ev_menge6  TYPE menge_d
+        ev_menge7  TYPE menge_d
+        ev_menge8  TYPE menge_d
+        ev_menge9  TYPE menge_d
+        ev_menge10 TYPE menge_d
+      .
+    METHODS get_finally_qty
+      IMPORTING
+        iv_level   TYPE zde_bom_level
+      CHANGING
+        ev_menge   TYPE ZDE_MENGE_23
+        ev_menge1  TYPE menge_d
+        ev_menge2  TYPE menge_d
+        ev_menge3  TYPE menge_d
+        ev_menge4  TYPE menge_d
+        ev_menge5  TYPE menge_d
+        ev_menge6  TYPE menge_d
+        ev_menge7  TYPE menge_d
+        ev_menge8  TYPE menge_d
+        ev_menge9  TYPE menge_d
+        ev_menge10 TYPE menge_d
+      .
+ENDCLASS.
+
+
+
+CLASS ZGYCL_BOM_MLT IMPLEMENTATION.
+
+
+  METHOD if_oo_adt_classrun~main.
+
+
+
+    DATA et_mq TYPE TABLE OF ty_mq.
+    DATA es_mq TYPE ty_mq.
+*    data iv_material type matnr.
+*    data iv_plant    type werks_d.
+*    iv_plant = 'A810'.
+*    iv_material = 'W328210500146'.
+    DATA it_material TYPE TABLE OF  ty_range_option .
+    DATA is_material TYPE  ty_range_option .
+    DATA IT_plant    TYPE TABLE OF  ty_range_option .
+    DATA IS_plant    TYPE  ty_range_option .
+
+    DATA lv_menge_1   TYPE menge_d."level 1 quantity
+    DATA lv_menge_2   TYPE menge_d."level 2 quantity
+    DATA lv_menge_3   TYPE menge_d."level 3 quantity
+    DATA lv_menge_4   TYPE menge_d."level 4 quantity
+    DATA lv_menge_5   TYPE menge_d."level 5 quantity
+    DATA lv_menge_6   TYPE menge_d."level 6 quantity
+    DATA lv_menge_7   TYPE menge_d."level 7 quantity
+    DATA lv_menge_8   TYPE menge_d."level 8 quantity
+    DATA lv_menge_9   TYPE menge_d."level 9 quantity
+    DATA lv_menge_10  TYPE menge_d."level 10 quantity
+    DATA lv_level_c   TYPE zde_bom_level. "当前级别
+    DATA LV_is_origin TYPE n.
+    DATA LV_MENGE_23  TYPE ZDE_MENGE_23.
+
+    SELECT
+         a~plant ,
+         a~product,
+         b~ProductType,
+         c~BillOfMaterial,
+         c~BillOfMaterialCategory,
+         c~BillOfMaterialVariant,
+         b~ProductDocumentNumber,
+         b~ProductOldID,
+         c~BillOfMaterialVariantUsage
+         FROM i_productplantbasic AS a
+         JOIN i_product AS b ON a~product EQ b~Product
+         JOIN I_BillOfMaterialTP_2 AS d ON d~Plant EQ a~Plant AND d~Material EQ a~Product
+         JOIN I_MaterialBOMLink AS c ON c~material EQ b~product AND d~BillOfMaterial EQ c~BillOfMaterial
+                                    AND c~BillOfMaterialCategory EQ d~BillOfMaterialCategory AND c~BillOfMaterialVariant EQ d~BillOfMaterialVariant
+                                    AND c~BillOfMaterialVariantUsage EQ d~BillOfMaterialVariantUsage
+         WHERE a~Plant   IN @it_plant
+         AND   a~Product IN @it_material
+         INTO TABLE @DATA(lt_data1).
+
+    "在制数量
+    CLEAR lv_level_c.
+    LOOP AT lt_data1 INTO DATA(ls_data).
+      IF ls_data-ProductType EQ 'FERT' OR ls_data-ProductType EQ 'HALB'.
+        READ ENTITIES OF i_billofmaterialtp_2
+        ENTITY billofmaterial
+        EXECUTE explodebom
+        FROM VALUE #(
+        (
+        billofmaterial = ls_data-BillOfMaterial
+        BillOfMaterialCategory = ls_data-BillOfMaterialCategory
+        BillOfMaterialVariant = ls_data-BillOfMaterialVariant
+        material = ls_data-product
+        plant = ls_data-plant
+        %param-bomexplosionapplication = 'PP01'"BOM应用固定PP01
+        %param-requiredquantity = 1"需求数量固定1
+        %param-explodebomlevelvalue = 0
+        %param-bomexplosionismultilevel = 'X'"多层展开
+        )
+        )
+        RESULT DATA(lt_result)
+        FAILED DATA(ls_failed)
+        REPORTED DATA(ls_reported).
+        LOOP AT lt_result ASSIGNING FIELD-SYMBOL(<fs_result>).
+          AT FIRST.
+            lv_menge_1 = <fs_result>-%param-BillOfMaterialItemQuantity.
+          ENDAT.
+          "检查是否是原材料
+*          me->check_material_type( EXPORTING iv_material = ls_result-%param-BillOfMaterialComponent IMPORTING ev_is_orgin = LV_is_origin ).
+          READ TABLE lt_result ASSIGNING FIELD-SYMBOL(<fs_result2>) INDEX ( sy-tabix + 1 ).
+          IF sy-subrc = 0."说明不是最后一个
+            IF <fs_result>-%param-ExplodeBOMLevelValue <  <fs_result2>-%param-ExplodeBOMLevelValue.
+              LV_MENGE_23 = <fs_result>-%param-BillOfMaterialItemQuantity.
+              me->set_current_qty(
+               EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue iv_menge = LV_MENGE_23
+               CHANGING
+                  ev_menge1  = lv_menge_1
+                  ev_menge2  = lv_menge_2
+                  ev_menge3  = lv_menge_3
+                  ev_menge4  = lv_menge_4
+                  ev_menge5  = lv_menge_5
+                  ev_menge6  = lv_menge_6
+                  ev_menge7  = lv_menge_7
+                  ev_menge8  = lv_menge_8
+                  ev_menge9  = lv_menge_9
+                  ev_menge10 = lv_menge_10
+                ).
+            ELSEIF <fs_result>-%param-ExplodeBOMLevelValue =  <fs_result2>-%param-ExplodeBOMLevelValue.
+              LV_MENGE_23 = <fs_result>-%param-BillOfMaterialItemQuantity.
+              me->set_current_qty(
+               EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue iv_menge = LV_MENGE_23
+               CHANGING
+                  ev_menge1  = lv_menge_1
+                  ev_menge2  = lv_menge_2
+                  ev_menge3  = lv_menge_3
+                  ev_menge4  = lv_menge_4
+                  ev_menge5  = lv_menge_5
+                  ev_menge6  = lv_menge_6
+                  ev_menge7  = lv_menge_7
+                  ev_menge8  = lv_menge_8
+                  ev_menge9  = lv_menge_9
+                  ev_menge10 = lv_menge_10
+                ).
+              es_mq-quantity = <fs_result>-%param-BillOfMaterialItemQuantity.
+              es_mq-material = <fs_result>-%param-BillOfMaterialComponent.
+              es_mq-plant    = <fs_result>-Plant.
+              me->get_material_type( EXPORTING iv_material = es_mq-material CHANGING ev_type = es_mq-producttype ).
+              me->get_finally_qty(
+              EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue
+              CHANGING
+                 ev_menge   = es_mq-quantity
+                 ev_menge1  = lv_menge_1
+                 ev_menge2  = lv_menge_2
+                 ev_menge3  = lv_menge_3
+                 ev_menge4  = lv_menge_4
+                 ev_menge5  = lv_menge_5
+                 ev_menge6  = lv_menge_6
+                 ev_menge7  = lv_menge_7
+                 ev_menge8  = lv_menge_8
+                 ev_menge9  = lv_menge_9
+                 ev_menge10 = lv_menge_10
+               ).
+              APPEND es_mq TO et_mq.
+            ELSE.
+              es_mq-quantity = <fs_result>-%param-BillOfMaterialItemQuantity.
+              es_mq-material = <fs_result>-%param-BillOfMaterialComponent.
+              es_mq-plant    = <fs_result>-Plant.
+              me->get_material_type( EXPORTING iv_material = es_mq-material CHANGING ev_type = es_mq-producttype ).
+              me->get_finally_qty(
+              EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue
+              CHANGING
+                 ev_menge   = es_mq-quantity
+                 ev_menge1  = lv_menge_1
+                 ev_menge2  = lv_menge_2
+                 ev_menge3  = lv_menge_3
+                 ev_menge4  = lv_menge_4
+                 ev_menge5  = lv_menge_5
+                 ev_menge6  = lv_menge_6
+                 ev_menge7  = lv_menge_7
+                 ev_menge8  = lv_menge_8
+                 ev_menge9  = lv_menge_9
+                 ev_menge10 = lv_menge_10
+               ).
+              APPEND es_mq TO et_mq.
+            ENDIF.
+          ELSE.
+            es_mq-quantity = <fs_result>-%param-BillOfMaterialItemQuantity.
+            es_mq-material = <fs_result>-%param-BillOfMaterialComponent.
+            es_mq-plant    = <fs_result>-Plant.
+            me->get_material_type( EXPORTING iv_material = es_mq-material CHANGING ev_type = es_mq-producttype ).
+            me->get_finally_qty(
+            EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue
+            CHANGING
+               ev_menge   = es_mq-quantity
+               ev_menge1  = lv_menge_1
+               ev_menge2  = lv_menge_2
+               ev_menge3  = lv_menge_3
+               ev_menge4  = lv_menge_4
+               ev_menge5  = lv_menge_5
+               ev_menge6  = lv_menge_6
+               ev_menge7  = lv_menge_7
+               ev_menge8  = lv_menge_8
+               ev_menge9  = lv_menge_9
+               ev_menge10 = lv_menge_10
+             ).
+            APPEND es_mq TO et_mq.
+          ENDIF.
+        ENDLOOP.
+        CLEAR: lt_result,ls_failed,ls_reported.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD get_finally_qty.
+    CASE iv_level.
+      WHEN '1'.
+        ev_menge = ev_menge.
+      WHEN '2'.
+        ev_menge = ev_menge1 * ev_menge.
+      WHEN '3'.
+        ev_menge = ev_menge1 * ev_menge2 * ev_menge.
+      WHEN '4'.
+        ev_menge = ev_menge1 * ev_menge2 * ev_menge3 * ev_menge .
+      WHEN '5'.
+        ev_menge = ev_menge1 * ev_menge2 * ev_menge3 * ev_menge4 * ev_menge.
+      WHEN '6'.
+        ev_menge = ev_menge1 * ev_menge2 * ev_menge3 * ev_menge4 * ev_menge5 * ev_menge.
+      WHEN '7'.
+        ev_menge = ev_menge1 * ev_menge2 * ev_menge3 * ev_menge4 * ev_menge5 * ev_menge6 * ev_menge  .
+      WHEN '8'.
+        ev_menge = ev_menge1 * ev_menge2 * ev_menge3 * ev_menge4 * ev_menge5 * ev_menge6 * ev_menge7 * ev_menge.
+      WHEN '9'.
+        ev_menge = ev_menge1 * ev_menge2 * ev_menge3 * ev_menge4 * ev_menge5 * ev_menge6 * ev_menge7 * ev_menge8 * ev_menge.
+      WHEN '10'.
+        ev_menge = ev_menge1 * ev_menge2 * ev_menge3 * ev_menge4 * ev_menge5 * ev_menge6 * ev_menge7 * ev_menge8 * ev_menge9 * ev_menge.
+    ENDCASE.
+  ENDMETHOD.
+
+
+  METHOD get_material_stock.
+    DATA lv_menge_1   TYPE menge_d."level 1 quantity
+    DATA lv_menge_2   TYPE menge_d."level 2 quantity
+    DATA lv_menge_3   TYPE menge_d."level 3 quantity
+    DATA lv_menge_4   TYPE menge_d."level 4 quantity
+    DATA lv_menge_5   TYPE menge_d."level 5 quantity
+    DATA lv_menge_6   TYPE menge_d."level 6 quantity
+    DATA lv_menge_7   TYPE menge_d."level 7 quantity
+    DATA lv_menge_8   TYPE menge_d."level 8 quantity
+    DATA lv_menge_9   TYPE menge_d."level 9 quantity
+    DATA lv_menge_10  TYPE menge_d."level 10 quantity
+    DATA lv_level_c   TYPE zde_bom_level. "当前级别
+    DATA LV_is_origin TYPE n.
+    DATA LV_MENGE_23  TYPE ZDE_MENGE_23.
+    DATA es_mq TYPE ty_mq.
+
+*    IS_plant-low    = 'A810'.
+*    IS_plant-option = 'EQ'.
+*    IS_plant-sign   = 'I'.
+*    APPEND is_plant  TO it_plant.
+*
+*    IS_material-low    = 'W328210500146'.
+*    IS_material-option = 'EQ'.
+*    IS_material-sign   = 'I'.
+*    APPEND is_material  TO it_material.
+
+    SELECT
+         a~plant ,
+         a~product,
+         b~ProductType,
+         c~BillOfMaterial,
+         c~BillOfMaterialCategory,
+         c~BillOfMaterialVariant,
+         b~ProductDocumentNumber,
+         b~ProductOldID,
+         c~BillOfMaterialVariantUsage
+         FROM i_productplantbasic AS a
+         JOIN i_product AS b ON a~product EQ b~Product
+         JOIN I_BillOfMaterialTP_2 AS d ON d~Plant EQ a~Plant AND d~Material EQ a~Product
+         JOIN I_MaterialBOMLink AS c ON c~material EQ b~product AND d~BillOfMaterial EQ c~BillOfMaterial
+                                    AND c~BillOfMaterialCategory EQ d~BillOfMaterialCategory AND c~BillOfMaterialVariant EQ d~BillOfMaterialVariant
+                                    AND c~BillOfMaterialVariantUsage EQ d~BillOfMaterialVariantUsage
+         WHERE a~Plant   IN @it_plant
+         AND   a~Product IN @it_material
+         INTO TABLE @DATA(lt_data1).
+
+    "在制数量
+    CLEAR lv_level_c.
+    LOOP AT lt_data1 INTO DATA(ls_data).
+      IF ls_data-ProductType EQ 'FERT' OR ls_data-ProductType EQ 'HALB'.
+        READ ENTITIES OF i_billofmaterialtp_2
+        ENTITY billofmaterial
+        EXECUTE explodebom
+        FROM VALUE #(
+        (
+        billofmaterial = ls_data-BillOfMaterial
+        BillOfMaterialCategory = ls_data-BillOfMaterialCategory
+        BillOfMaterialVariant = ls_data-BillOfMaterialVariant
+        material = ls_data-product
+        plant = ls_data-plant
+        %param-bomexplosionapplication = 'PP01'"BOM应用固定PP01
+        %param-requiredquantity = 1"需求数量固定1
+        %param-explodebomlevelvalue = 0
+        %param-bomexplosionismultilevel = 'X'"多层展开
+        )
+        )
+        RESULT DATA(lt_result)
+        FAILED DATA(ls_failed)
+        REPORTED DATA(ls_reported).
+        LOOP AT lt_result ASSIGNING FIELD-SYMBOL(<fs_result>).
+          AT FIRST.
+            lv_menge_1 = <fs_result>-%param-BillOfMaterialItemQuantity.
+          ENDAT.
+          "检查是否是原材料
+*          me->check_material_type( EXPORTING iv_material = ls_result-%param-BillOfMaterialComponent IMPORTING ev_is_orgin = LV_is_origin ).
+          READ TABLE lt_result ASSIGNING FIELD-SYMBOL(<fs_result2>) INDEX ( sy-tabix + 1 ).
+          IF sy-subrc = 0."说明不是最后一个
+            IF <fs_result>-%param-ExplodeBOMLevelValue <  <fs_result2>-%param-ExplodeBOMLevelValue.
+              LV_MENGE_23 = <fs_result>-%param-BillOfMaterialItemQuantity.
+              me->set_current_qty(
+               EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue iv_menge = LV_MENGE_23
+               CHANGING
+                  ev_menge1  = lv_menge_1
+                  ev_menge2  = lv_menge_2
+                  ev_menge3  = lv_menge_3
+                  ev_menge4  = lv_menge_4
+                  ev_menge5  = lv_menge_5
+                  ev_menge6  = lv_menge_6
+                  ev_menge7  = lv_menge_7
+                  ev_menge8  = lv_menge_8
+                  ev_menge9  = lv_menge_9
+                  ev_menge10 = lv_menge_10
+                ).
+            ELSEIF <fs_result>-%param-ExplodeBOMLevelValue =  <fs_result2>-%param-ExplodeBOMLevelValue.
+              LV_MENGE_23 = <fs_result>-%param-BillOfMaterialItemQuantity.
+              me->set_current_qty(
+               EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue iv_menge = LV_MENGE_23
+               CHANGING
+                  ev_menge1  = lv_menge_1
+                  ev_menge2  = lv_menge_2
+                  ev_menge3  = lv_menge_3
+                  ev_menge4  = lv_menge_4
+                  ev_menge5  = lv_menge_5
+                  ev_menge6  = lv_menge_6
+                  ev_menge7  = lv_menge_7
+                  ev_menge8  = lv_menge_8
+                  ev_menge9  = lv_menge_9
+                  ev_menge10 = lv_menge_10
+                ).
+
+              es_mq-quantity = <fs_result>-%param-BillOfMaterialItemQuantity.
+              es_mq-material = <fs_result>-%param-BillOfMaterialComponent.
+              es_mq-plant    = <fs_result>-Plant.
+              me->get_material_type( EXPORTING iv_material = es_mq-material CHANGING ev_type = es_mq-producttype ).
+              me->get_finally_qty(
+              EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue
+              CHANGING
+                 ev_menge   = es_mq-quantity
+                 ev_menge1  = lv_menge_1
+                 ev_menge2  = lv_menge_2
+                 ev_menge3  = lv_menge_3
+                 ev_menge4  = lv_menge_4
+                 ev_menge5  = lv_menge_5
+                 ev_menge6  = lv_menge_6
+                 ev_menge7  = lv_menge_7
+                 ev_menge8  = lv_menge_8
+                 ev_menge9  = lv_menge_9
+                 ev_menge10 = lv_menge_10
+               ).
+              APPEND es_mq TO et_mq.
+            ELSE.
+              es_mq-quantity = <fs_result>-%param-BillOfMaterialItemQuantity.
+              es_mq-material = <fs_result>-%param-BillOfMaterialComponent.
+              es_mq-plant    = <fs_result>-Plant.
+              me->get_material_type( EXPORTING iv_material = es_mq-material CHANGING ev_type = es_mq-producttype ).
+              me->get_finally_qty(
+              EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue
+              CHANGING
+                 ev_menge   = es_mq-quantity
+                 ev_menge1  = lv_menge_1
+                 ev_menge2  = lv_menge_2
+                 ev_menge3  = lv_menge_3
+                 ev_menge4  = lv_menge_4
+                 ev_menge5  = lv_menge_5
+                 ev_menge6  = lv_menge_6
+                 ev_menge7  = lv_menge_7
+                 ev_menge8  = lv_menge_8
+                 ev_menge9  = lv_menge_9
+                 ev_menge10 = lv_menge_10
+               ).
+              APPEND es_mq TO et_mq.
+            ENDIF.
+          ELSE.
+            es_mq-quantity = <fs_result>-%param-BillOfMaterialItemQuantity.
+            es_mq-material = <fs_result>-%param-BillOfMaterialComponent.
+            es_mq-plant    = <fs_result>-Plant.
+            me->get_material_type( EXPORTING iv_material = es_mq-material CHANGING ev_type = es_mq-producttype ).
+            me->get_finally_qty(
+            EXPORTING iv_level = <fs_result>-%param-ExplodeBOMLevelValue
+            CHANGING
+               ev_menge   = es_mq-quantity
+               ev_menge1  = lv_menge_1
+               ev_menge2  = lv_menge_2
+               ev_menge3  = lv_menge_3
+               ev_menge4  = lv_menge_4
+               ev_menge5  = lv_menge_5
+               ev_menge6  = lv_menge_6
+               ev_menge7  = lv_menge_7
+               ev_menge8  = lv_menge_8
+               ev_menge9  = lv_menge_9
+               ev_menge10 = lv_menge_10
+             ).
+            APPEND es_mq TO et_mq.
+          ENDIF.
+        ENDLOOP.
+        CLEAR: lt_result,ls_failed,ls_reported.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD get_material_type.
+    SELECT
+        SINGLE
+        ProductType
+        FROM i_product
+        WHERE product EQ @iv_material
+        INTO @ev_type.
+  ENDMETHOD.
+
+
+  METHOD set_current_qty.
+    CASE iv_level.
+      WHEN '1'.
+        ev_menge1 = iv_menge.
+      WHEN '2'.
+        ev_menge2 = iv_menge.
+      WHEN '3'.
+        ev_menge3 = iv_menge.
+      WHEN '4'.
+        ev_menge4 = iv_menge.
+      WHEN '5'.
+        ev_menge5 = iv_menge.
+      WHEN '6'.
+        ev_menge6 = iv_menge.
+      WHEN '7'.
+        ev_menge7 = iv_menge.
+      WHEN '8'.
+        ev_menge8 = iv_menge.
+      WHEN '9'.
+        ev_menge9 = iv_menge.
+      WHEN '10'.
+        ev_menge10 = iv_menge.
+    ENDCASE.
+  ENDMETHOD.
+ENDCLASS.

@@ -1,0 +1,35 @@
+@ClientHandling.type: #CLIENT_DEPENDENT
+@ClientHandling.algorithm: #SESSION_VARIABLE
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Get BOM Components (Multi Level)'
+define table function ZI_BOM_Components
+  with parameters
+//    p_matnr : abap.char(40),   // 物料号
+    p_werks : abap.char(4),    // 工厂
+    p_datum : abap.dats,       // 日期
+    p_menge : abap.dec(23,3)   // 根物料生产数量（例子里就是 10）
+returns
+{
+  key Mandt                   : abap.clnt;
+  key Material                : abap.char(40);
+      Plant                   : abap.char(4);
+      ProductionVersion       : abap.char(4);
+      ValidityStartDate       : abap.dats;
+      ValidityEndDate         : abap.dats;
+      BOMHeaderQty            : abap.quan(13,3);
+      BOMHeaderQtyUnit        : abap.unit(3);
+      BOMLevel                : abap.int4;
+      Parent                  : abap.char(40);
+      Component               : abap.char(40);
+      BOMItemQty              : abap.quan(13,3);
+      BOMItemQtyUnit          : abap.unit(3);
+      ComponentScrapInPercent : abap.dec(5,2);
+      BOMValidityStartDate    : abap.dats;
+      BOMValidityEndDate      : abap.dats;
+      BaseUnit                : abap.unit(3);
+      CoProduct               : abap.char(1);
+      CumQty                  : abap.quan(23,3);   // 新增：累计需求数量
+      CumQtyUnit              : abap.unit(3);      // 新增：累计数量单位
+}
+implemented by method
+  ZCL_GET_BOM_COMPONENTS=>get_bom_component;

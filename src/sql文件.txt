@@ -1,0 +1,122 @@
+-- SELECT * FROM zxw_global_pam_01 where pam_id = 'XW001' WHERE product = 'W251327999002'
+-- count(*)where data_upd_date > '2025-05-07 00:21:25'
+
+--  SELECT * FROM zsap_mat_list   order by data_upd_date DESC
+
+-- SELECT date_add(max(last_change_date),interval -12 hour) FROM zsap_mat_list;
+
+-- SELECT * FROM zsap_mat_list where id = '1871768185045389312';
+
+ -- update zsap_mat_list set last_change_date = '2025-04-03 13:34:59'   where id = '1871768185045389312'
+ 
+-- SELECT * FROM zsap_mat_list   order by data_upd_date DESC;
+   
+ --   SELECT * FROM zsap_mat_list where product='W251327999002' order by last_change_date DESC;
+    
+ -- SELECT * FROM zsap_mat_list where data_upd_date > '2025-05-07 00:56:17' order by data_upd_date DESC
+ 
+ -- select  * from zsap_customer_material_list where data_upd_time > '2025-05-08 00:29:06' LIMIT  100;
+ 
+ 
+ select data_upd_time from zsap_customer_material_list ORDER BY data_upd_time desc
+ 
+
+ SELECT  *  FROM zxw_global_pam_01 WHERE pam_id= 'XW013'
+ 
+  SELECT  *  FROM zxw_job  WHERE job_id = '139'
+  
+--销售交货单读取SAP交货单存放表结构
+select * from zsap_dn_list  WHERE deliverydocument = '80000825';
+select * from wms_delivery_order_main WHERE deliverydocument = '80000825'
+
+--销售单
+select * from zsap_so_list
+
+SELECT
+  *,
+  order_is_closed,
+  order_is_technically_completed,
+  order_is_released,
+  last_change_date
+FROM
+  zsap_production_order_list
+WHERE
+ manufacturing_order = '711506' ;-- AND
+  -- sales_order = '30010401';
+  
+SELECT MAX(last_change_date) , 
+  DATE_ADD(MAX(last_change_date), INTERVAL - 1 HOUR)
+FROM
+  zsap_production_order_list  
+  
+-- 根据合并单号去预留单号	
+SELECT DISTINCT
+  dd.*
+FROM
+  wms_task_order_pk_detail_merge AS mer
+  LEFT JOIN (
+    SELECT
+      det.iss_no,
+      kk.*
+    FROM
+      wms_work_order_issue_detail det
+      LEFT JOIN wms_work_order_issue_main main ON main.iss_no = det.iss_no
+      LEFT JOIN zsap_mat_list mat ON mat.product = det.material
+      LEFT JOIN zsap_production_order_list prd ON det.work_order_no = prd.manufacturing_order
+      LEFT JOIN (
+        SELECT
+          a.manufacturing_order,
+          a.reservation,
+          a.reservation_item,
+          a.material,
+          mat.base_unit baseUnit
+        FROM
+          zsap_wo_bom_list a
+          LEFT JOIN zsap_mat_list mat ON a.material = mat.product
+      ) AS kk ON kk.material = det.material
+      AND kk.manufacturing_order = det.work_order_no
+  ) AS dd ON dd.iss_no = mer.ref_form_no
+WHERE
+  mer.merge_no = '230006262'
+  
+  
+  -- 仓位作业设定
+  SELECT
+  a.*,
+  t.task_name,
+  (CASE t.task_class WHEN 1 THEN '入库' WHEN 2 THEN '出库' WHEN 3 THEN '调拨' WHEN 4 THEN '库内调整' WHEN 9 THEN '盘点' END) AS taskClassName,
+  sArea.org_name sourceAreaName,
+  sBin.org_name sourceBinName,
+  tArea.org_name toAreaName,
+  tBin.org_name toBinName,
+  rArea.org_name reAreaName,
+  creU.user_name dataCreUserName,
+  updU.user_name dataUpdUserName,
+  stZoc.org_code AS subjectTypeCode,
+  ssZoc.org_code AS specialStockCode
+FROM
+  wms_organization_task_type_set a
+  LEFT JOIN wms_task_type t ON t.task_type = a.task_type
+  LEFT JOIN wms_organization sArea ON sArea.org_no = a.source_area_no
+  LEFT JOIN wms_organization sBin ON sBin.org_id = a.source_bin_no
+  LEFT JOIN wms_organization tArea ON tArea.org_no = a.to_area_no
+  LEFT JOIN wms_organization tBin ON tBin.org_id = a.to_bin_no
+  LEFT JOIN wms_organization rArea ON rArea.org_no = a.re_area_no
+  LEFT JOIN zxw_auth_user creU ON creU.user_code = a.data_cre_user
+  LEFT JOIN zxw_auth_user updU ON updU.user_code = a.data_upd_user
+  LEFT JOIN zmdm_cfs_org stZoc ON stZoc.org_id = a.subject_type
+  LEFT JOIN zmdm_cfs_org ssZoc ON ssZoc.org_id = a.special_stock
+WHERE
+  1 = 1
+  AND a.wh_no = 'A910'
+		
+		
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

@@ -1,0 +1,53 @@
+1.I_ProductionOrder-->生产工单 ，I_ProductionOrderItem生产工单行项目，I_MfgOrderWithStatus 生产工单的状态表
+2.I_ProductionOrderComponent-->工单组件
+3.I_MfgBillOfOperations-->工单工序抬头（生产）
+4.I_MfgBOOMaterialAssignment-->工艺路线分配物料关系（生产）
+	-->I_MfgBillOfOperations工艺路线头信息-->I_MfgBillOfOperationsChgSt工艺路线头明细
+	   -->I_MfgBillOfOperationsSequence-->工艺路线头顺序
+	      -->I_MfgBillOfOperationsOperation工艺路线的工序(一对多)
+		     -->I_MfgBOOOperationChangeState工序的明细
+5.I_ProdnRoutingMatlAssgmtDEX，I_ProdnRtgSqncOpAssgmtDEX，I_ProdnRoutingOpSubordOpDEX，
+--》工艺路线抬头，工序，物料之间的关联关系
+6.cds取BOM组件：
+I_MaterialBOMLink，I_BOMComponentWithKeyDate，I_BillOfMaterialWithKeyDate
+6.I_SalesDocumentRjcnReason，销售订单的拒绝原因
+7.I_OverallSDDocumentRjcnStatus销售订单的行项目的拒绝状态在头的标识，A:未拒绝任何内容,B:部分拒绝,C:全部拒绝
+8.I_SalesOrder销售订单，I_SalesOrderItem行项目 I_SalesDocItemPricingElement价格条件，I_SalesOrderItemPricingElement
+9.I_PlannedOrder，计划订单
+10.I_PurOrdAccountAssignmentAPI01 采购订单分配
+11.I_PurchasingInfoRecordApi01 采购信息记录  I_PurgInfoRecdOrgPlntDataApi01 I_PurgInfoRecdPriceCndnAPI01 I_PurgPrcgCndnRecordScale
+12.I_DeliveryDocumentItem 交货单 I_DeliveryDocument 交货单抬头
+13.I_MaterialDocumentItem_2物料凭证行项目 I_MaterialDocumentHeader_2 抬头
+14.I_Supplier供应商
+15.I_PurchaseOrder采购订单 I_PurchaseOrderItem 行项目 I_PurOrdPricingElement价格条件
+16.I_Purchaserequisitionitem 采购申请
+17.I_PricingElement Pricing Element
+18.I_Address_2 bp 地址
+19.I_Product 物料，I_ProductPlant 物料工厂信息
+20.I_BillingDocument 客户发票 I_BillingDocumentItem
+21.I_ProductValuationBasic物料评估价
+22.i_batchtp_2批次
+23.i_materialstock_2物料库存
+24.I_JournalEntry，记账分录抬头，I_JournalEntryItem行项目
+25.I_Customer客户物料主数据
+26.I_ActualCostingActivityResult实际成本 I_ActualCostingRunResult
+27.I_SuplrInvcItemPurOrdRefAPI01 供应商发票 I_SupplierInvoiceAPI01 抬头
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

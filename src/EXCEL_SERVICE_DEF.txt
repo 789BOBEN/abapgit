@@ -1,0 +1,5 @@
+@EndUserText.label: 'ZSD_SES_PARENT'
+define service ZSD_SES_PARENT {
+  expose ZC_SES_PARENT;
+  expose ZC_SES_EXCEL;
+}

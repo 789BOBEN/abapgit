@@ -1,0 +1,8 @@
+@EndUserText.label: '自定义值帮助视图-BOI正式编码'
+@ObjectModel.dataCategory: #VALUE_HELP
+@ObjectModel.query.implementedBy: 'ABAP:ZCL_GET_BOIFN_NAME_F4_VALUE'
+define custom entity ZGYVH_BOIFormalNo
+{
+  @EndUserText.label: 'BOI正式编码'
+  key boiformalno : abap.char(15);
+}

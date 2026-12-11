@@ -1,0 +1,55 @@
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Excel File Table'
+define root view entity ZI_SES_PARENT
+  as select from    I_User     as _user
+    left outer join zxrtdb0001 as _ses_file on _user.UserID = _ses_file.end_user
+//    left outer join zxrtdb0001_m as _mode on _ses_file.filetype = _mode.filetype
+  composition [0..*] of zi_ses_excel as _ses_excel
+{
+    key _user.UserID                                                                                              as end_user,
+      _ses_file.status                                                                                         as status,
+cast( case when _ses_file.filename is initial and _ses_file.status is      initial then '还未上传文件'
+                 when _ses_file.filename is not initial and  _ses_file.status is initial  then '已经上传文件'
+                 when _ses_file.filename is initial then '还未上传文件'
+                 when  _ses_file.status is not initial then '上传中' else ' ' end as abap.char( 20 ) ) as FileStatus,
+      cast( case when _ses_file.filename is initial and _ses_file.status is initial then '1'
+                 when _ses_file.filename is not initial and  _ses_file.status is initial  then '2'
+                 when _ses_file.filename is initial then '1'
+                 when  _ses_file.status is not initial then '3' else ' ' end as abap.char( 1 ) )               as CriticalityStatus,
+      cast( case when _ses_file.filename is not initial then ' ' else 'X' end as boolean preserving type  )    as HideExcel,
+      @Semantics.largeObject:
+      { mimeType: 'MimeType',
+      fileName: 'Filename',
+      acceptableMimeTypes: [ 'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ],
+      contentDispositionPreference: #INLINE }  // This will store the File into our table 
+      _ses_file.attachment                                                                                     as Attachment,
+      @Semantics.largeObject : { mimeType: 'UploadMimeType',
+      fileName: 'UploadFilename',
+      contentDispositionPreference: #INLINE }
+      _ses_file.uploadfile                                                                                     as UploadFile, //带格式的表单模板
+      @Semantics.mimeType: true
+      _ses_file.mimetype                                                                                       as MimeType,
+      _ses_file.filename                                                                                       as Filename,
+       @Semantics.mimeType: true
+      _ses_file.uploadmimetype                                                                                       as UploadMimeType,
+      _ses_file.uploadfilename as UploadFilename,
+      _ses_file.filednumber                                                                                    as FiledNumber,
+      _ses_file.filetype                                                                                       as FileType,
+      _ses_file.message                                                                                        as Message,
+      @Semantics.user.createdBy: true
+      _ses_file.local_created_by                                                                               as Local_Created_By,
+      @Semantics.systemDateTime.createdAt: true
+      _ses_file.local_created_at                                                                               as Local_Created_At,
+      @Semantics.user.lastChangedBy: true
+      _ses_file.local_last_changed_by                                                                          as Local_Last_Changed_By,
+      //local ETag field --> OData ETag
+      @Semantics.systemDateTime.localInstanceLastChangedAt: true
+      _ses_file.local_last_changed_at                                                                          as Local_Last_Changed_At,
+      //total ETag field
+      @Semantics.systemDateTime.lastChangedAt: true
+      _ses_file.last_changed_at                                                                                as Last_Changed_At
+      ,
+     _ses_excel 
+  }
+  where
+  _user.UserID = $session.user

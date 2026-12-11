@@ -1,0 +1,34 @@
+1./xw-wms/src/main/java/net/xw/wms/mapper/xml/WmsWorkOrderIssueMainMapper.xml
+2./xw-wms/src/main/java/net/xw/wms/service/impl/WmsWorkOrderReceiveMainServiceImpl.java
+	生成数量和领料数量控制
+3./xw-wms/src/main/java/net/xw/wms/service/impl/WmsInspectionLotUdServiceImpl.java,
+IQC来料检验->提交时，出现     //查询任务明细，出现2条相同记录的情况，需要手动除去记录
+4. mes_quality_inspection_list list
+  LEFT JOIN zsap_production_process_list proc ON list.instruction_num = proc.instruction_num
+
+WmsPurchaseReceiptNoticeMainController->submitAudit,审核后写数据到  wms_task_order_gr_detail表中.
+
+在API中处理
+ProductSapCloudServicesImpl 物料JOB
+
+ZsapWoListSapCloudServiceImpl---->getWoByAPIForComponentAndOperation,工单JOB
+
+MatStockServicesImpl----------------------->SAP Cloud 访问
+
+    
+zsap_production_order_list---》生产工单
+zsap_wo_bom_list---->生产工单组件
+zsap_production_process_list---->生产工单工序
+zsap_mat_list----->物料主档
+zsap_customer_material_list----->客户物料主档
+mes_quality_inspection_list ----->检验批 ----》质量检验主档 list LEFT JOIN zsap_production_process_list proc ON list.instruction_num = proc.instruction_num
+
+zsap_so_list
+ 
+ 
+
+
+通讯安排的访问方法
+https://my300416-api.saps4hanacloud.cn/sap/opu/odata/sap/YY1_MATDOC_MOVE_CDS/ + entitySet里面的实体
+
+在S4HC中模拟自定义表：建立自定义业务对象-》建立CDS（API类型）-》建立通信场景-》外部系统可以访问

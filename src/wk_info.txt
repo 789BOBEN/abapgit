@@ -1,0 +1,47 @@
+1.IQC来料检查异常情况
+2.物料读取API数据异常情况---》zsap_mat_list
+
+
+1.D:\xw-web\modules\shwms\Report\taskPtList.html，上架任务
+2.D:\xw-web\modules\shwms\Report\prdPtList.html，上架任务明细
+3.D:\xw-web\modules\shwms\WO\ProductInApply\list.html ，生产入库单作业
+4.D:\xw-web\modules\xw-api\MdmBusinessPartner\list.html，供应商简码
+5.D:\xw-web\modules\shwms\Report\taskPtList.html,更新
+
+6.D:\xw-web\modules\shwms\MatPlant\list.html，物料工厂数据，批量修改仓管人员
+7.D:\xw-web\modules\shwms\InternalDelivery\index.html 公司间交货 ，	增加以编码为条件查询栏
+8.D:\xw-web\modules\shwms\ProducttionAllocation\TransfersManagement\taskDetailListCreate.html ，添加默认仓位值
+9.D:\xw-web\modules\shwms\WarehousingManagement\ChangeManagement\list.html，库存状态调整作业添加查询条件
+
+
+10.D:\xw-web\modules\shwms\WmsOtherStorage\editDetail.html ， 其他入库备注必填
+11.D:\xw-web\modules\shwms\WarehousingManagement\ChangeManagement\editReceipt.html ，库存状态调整作业，原因必输，且传SAP
+12.D:\xw-web\modules\shwms\Report\taskPtList.html 
+13.D:\xw-web\modules\shwms\Report\prdPtList.html
+14.D:\xw-web\modules\mes\QualityInspection\list.html
+
+
+15.D:\xw-web\modules\mes\ProdProcess\QualityInspectionSheetCreate.html
+16.D:\xw-web\modules\mes\QualityInspection\TransferOrderCreate.html
+17.D:\xw-web\modules\xw-api\PurOrder\syncPO.html
+18.D:\xw-web\modules\mes\ProdOrder\syncWO.html
+
+19.数据库表添加字段：zsap_pr_list，data_upd_date 修改类型date->datetime
+20.D:\xw-web\modules\xw-api\PurOrder\purReqnList.html
+21.zxw_job表insert数据
+INSERT INTO `xw_dev`.`zxw_job` (`job_code`, `job_name`, `job_group`, `job_clazz`, `cron_expression`, `yn_withsys`, `para_json`) VALUES ('API021', '采购申请同步V2', 'API', 'net.xw.platform.task.CallUrlTask', '0 0 0/1 * * ? *', 'Y', '{\"url\":\"http://localhost:31900/api/mes/purchaseReqn/getPurchaseReqnByAPI\",\"method\":\"post\"}');
+
+22.D:\xw-web\modules\shwms\PurOrder\detailInfo.html
+
+-----------------------------------------------------------
+23.zsap_so_delivery-------》remark
+24.D:\xw-web\modules\shwms\salesOrder 
+
+25.D:\xw-web\modules\xw-api\MdmMaterial\list.html
+zsap_mat_list 表加字段base_unit_print
+D:\xw-web\modules\xw-api\MdmMaterial\edit.html
+
+26.收货单打印
+D:\xw-web\modules\shwms\ReceiptTask\list.html
+
+http://192.168.1.102:31800/modules/gridpp/xwPrint.html?rand=1764818264817KFC549GYYQNEBVXX+printTpl=PrintModelId:1572856908785721345+dataUrl=api/xwWms/PrintTempData/getTempData?dataKey=1764818264817KFC549GYYQNEBVXX&X-Access-Token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpZCI6IjEzMzMzMjI0MjA2MDU1NTQ2ODgiLCJleHAiOjE3NjQ2NjczNDUsInVzZXJuYW1lIjoiQURNSU4ifQ.yC46Z4ADvt1c3Avxt8aOX7f0QunKdY0pTshfcxuzPm8

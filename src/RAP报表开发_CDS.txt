@@ -1,0 +1,87 @@
+@ObjectModel.query.implementedBy: 'ABAP:ZCLSD001'
+@Metadata.allowExtensions: true
+@EndUserText.label: '监控销售订单'
+
+define root custom entity ZDDSD001 
+{ 
+      @ObjectModel.sort.enabled: false      //禁用排序功能.  
+  key SalesOrder            : vbeln;
+      @ObjectModel.sort.enabled: false  
+  key SalesOrderItem        : posnr;
+      @ObjectModel.sort.enabled: false  
+      SalesOrganization     : vkorg;
+      @ObjectModel.sort.enabled: false 
+      Plant                 : werks_d;
+      @ObjectModel.sort.enabled: false 
+      SalesOrderDate        : erdat;
+      @ObjectModel.sort.enabled: false 
+      PurchaseOrderByCustomer : bstkd; 
+      @ObjectModel.sort.enabled: false    
+      Product               : matnr;
+      @ObjectModel.sort.enabled: false 
+      ProductName           : maktx;
+      @ObjectModel.sort.enabled: false 
+      ProductGroup          : matkl;
+      @ObjectModel.sort.enabled: false 
+      MaterialByCustomer    : abap.char(35);
+      @ObjectModel.sort.enabled: false 
+      SoldToParty           : kunag;
+      @ObjectModel.sort.enabled: false 
+      CustomerName          : abap.char(80);
+      @ObjectModel.sort.enabled: false 
+      ItemBillingIncompletionStatus     : abap.char(1);
+      @ObjectModel.sort.enabled: false 
+      ItemDeliveryIncompletionStatus    : abap.char(1);
+      @ObjectModel.sort.enabled: false 
+      YY1_PlanDeliveryDate_SDI          : abap.dats;
+      @ObjectModel.sort.enabled: false 
+      YY1_PMCReplyDate_SDI              : abap.dats;
+      @ObjectModel.sort.enabled: false 
+      SalesDocumentRjcnReason   : abap.char(2);  
+      @ObjectModel.sort.enabled: false  
+      TransactionCurrency       : waers_curc; 
+      @ObjectModel.sort.enabled: false     
+      OrderQuantityUnit         : vrkme;
+      //DeliveryQuantityUnit      : vrkme;
+      //ConditionQuantityUnit     : vrkme;
+      @ObjectModel.sort.enabled: false 
+      @Semantics.quantity.unitOfMeasure: 'OrderQuantityUnit'
+      OrderQuantity             : kwmeng;
+      @ObjectModel.sort.enabled: false 
+      @Semantics.amount.currencyCode: 'TransactionCurrency'
+      ZSalesTotalAmt            : abap.curr( 15, 2 );    
+      @ObjectModel.sort.enabled: false  
+      @Semantics.quantity.unitOfMeasure: 'OrderQuantityUnit'
+      ActualDeliveryQuantity    : kwmeng;
+      @ObjectModel.sort.enabled: false 
+      @Semantics.amount.currencyCode: 'TransactionCurrency'
+      ZDeliveryTotalAmt         : abap.curr( 15, 2 ); 
+      @ObjectModel.sort.enabled: false  
+      @Semantics.quantity.unitOfMeasure: 'OrderQuantityUnit'
+      ZNotDeliveryQty           : kwmeng;
+      @ObjectModel.sort.enabled: false 
+      @Semantics.amount.currencyCode: 'TransactionCurrency'
+      ZNotDeliveryTotalAmt      : abap.curr( 15, 2 ); 
+      @ObjectModel.sort.enabled: false  
+      @Semantics.quantity.unitOfMeasure: 'OrderQuantityUnit'
+      BillingQuantity           : kwmeng;
+      @ObjectModel.sort.enabled: false 
+      @Semantics.amount.currencyCode: 'TransactionCurrency'      
+      NetAmount                 : abap.curr( 15, 2 );  
+      @ObjectModel.sort.enabled: false 
+      @Semantics.quantity.unitOfMeasure: 'OrderQuantityUnit'
+      ZNotBillingQty            : kwmeng;
+      @ObjectModel.sort.enabled: false 
+      @Semantics.amount.currencyCode: 'TransactionCurrency'
+      ZNotBillingTotalAmt       : abap.curr( 15, 2 );        
+      @UI.hidden: true
+      ConditionRateValue        : abap.dec( 15, 2 );
+      @UI.hidden: true
+      ConditionQuantity         : abap.int2(5); 
+      @ObjectModel.sort.enabled: false 
+      @Semantics.quantity.unitOfMeasure: 'OrderQuantityUnit'
+      BillingQuantity2           : kwmeng;//公司间开票数量
+      @ObjectModel.sort.enabled: false 
+      @Semantics.amount.currencyCode: 'TransactionCurrency'      
+      NetAmount2                 : abap.curr( 15, 2 );//公司间开票金额                  
+}

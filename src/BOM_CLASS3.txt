@@ -1,0 +1,330 @@
+CLASS zgyclpp001 DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+
+    INTERFACES if_rap_query_provider .
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+
+CLASS ZGYCLPP001 IMPLEMENTATION.
+
+
+  METHOD if_rap_query_provider~select.
+    IF io_request->is_data_requested( ).
+
+      "custom entity 作为输出结构
+      DATA:
+        lt_response    TYPE TABLE OF zgyppc001,
+        ls_response    LIKE LINE OF lt_response,
+        lt_responseout LIKE lt_response,
+        ls_responseout LIKE LINE OF lt_responseout
+        .
+
+      "获取分页参数
+      DATA(lv_top)           = io_request->get_paging( )->get_page_size( ).
+      DATA(lv_skip)          = io_request->get_paging( )->get_offset( ).
+      DATA(lv_max_rows) = COND #( WHEN lv_top = if_rap_query_paging=>page_size_unlimited THEN 0
+                                  ELSE lv_top ).
+
+*      DATA(lt_clause)      = io_request->get_filter( )->get_as_ranges( ).
+      DATA(lt_parameter)     = io_request->get_parameters( ).
+      DATA(lt_fields)        = io_request->get_requested_elements( ).
+      DATA(lt_sort)          = io_request->get_sort_elements( ).
+
+      "查询条件
+      TRY.
+          DATA(lt_filter_cond) = io_request->get_filter( )->get_as_ranges( ).
+        CATCH cx_rap_query_filter_no_range INTO DATA(lx_no_sel_option).
+      ENDTRY.
+
+****************************Data selection and business logics goes here*********************************
+* CDS参数
+*      LOOP AT lt_parameter ASSIGNING FIELD-SYMBOL(<fs_p>).
+*        CASE <fs_p>-parameter_name.
+*          WHEN 'P_KEYDATE'.   DATA(p_keydate) = <fs_p>-value.
+*        ENDCASE.
+*      ENDLOOP.
+
+* 处理过滤器
+      DATA lv_sql_filter TYPE string.
+      LOOP AT lt_filter_cond INTO DATA(ls_filter_cond).
+        IF ls_filter_cond-name = 'BOMHDRROOTMATLHIERNODE'.
+          DATA(material) = ls_filter_cond-range[].
+
+          "补充前导0
+          LOOP AT material ASSIGNING FIELD-SYMBOL(<fs_matnr>) WHERE option = 'EQ' AND low IS NOT INITIAL.
+            <fs_matnr>-low = |{ <fs_matnr>-low ALPHA = IN WIDTH = 18 }|.
+          ENDLOOP.
+
+          IF lv_sql_filter IS INITIAL.
+            lv_sql_filter = |{ lv_sql_filter } a~Material IN @Material |.
+          ELSE.
+            lv_sql_filter = |{ lv_sql_filter } AND a~Material IN @Material |.
+          ENDIF.
+        ELSEIF  ls_filter_cond-name = 'PLANT'.
+          DATA(plant) = ls_filter_cond-range[].
+          IF lv_sql_filter IS INITIAL.
+            lv_sql_filter = |{ lv_sql_filter } a~Plant IN @Plant |.
+          ELSE.
+            lv_sql_filter = |{ lv_sql_filter } AND a~Plant IN @Plant |.
+          ENDIF.
+        ELSEIF  ls_filter_cond-name = 'PRODUCTOLDID1'."根物料旧编码
+          DATA(productoldid1) = ls_filter_cond-range[].
+
+          "补充前导0
+          LOOP AT productoldid1 ASSIGNING FIELD-SYMBOL(<fs_tmp>) WHERE option = 'EQ' AND low IS NOT INITIAL.
+            <fs_tmp>-low = |{ <fs_tmp>-low ALPHA = IN WIDTH = 18 }|.
+          ENDLOOP.
+
+          IF lv_sql_filter IS INITIAL.
+            lv_sql_filter = |{ lv_sql_filter } a~ProductOldID IN @ProductOldID1 |.
+          ELSE.
+            lv_sql_filter = |{ lv_sql_filter } AND a~ProductOldID IN @ProductOldID1 |.
+          ENDIF.
+        ELSEIF  ls_filter_cond-name = 'PRODUCTDOCUMENTNUMBER1'."根物料图号
+          DATA(productdocumentnumber1) = ls_filter_cond-range[].
+          IF lv_sql_filter IS INITIAL.
+            lv_sql_filter = |{ lv_sql_filter } a~ProductDocumentNumber IN @ProductDocumentNumber1 |.
+          ELSE.
+            lv_sql_filter = |{ lv_sql_filter } AND a~ProductDocumentNumber IN @ProductDocumentNumber1 |.
+          ENDIF.
+        ELSEIF  ls_filter_cond-name = 'BILLOFMATERIALVARIANTUSAGE'.
+          DATA(billofmaterialvariantusage) = ls_filter_cond-range[].
+          IF lv_sql_filter IS INITIAL.
+            lv_sql_filter = |{ lv_sql_filter } a~BillOfMaterialVariantUsage IN @BillOfMaterialVariantUsage |.
+          ELSE.
+            lv_sql_filter = |{ lv_sql_filter } AND a~BillOfMaterialVariantUsage IN @BillOfMaterialVariantUsage |.
+          ENDIF.
+        ENDIF.
+      ENDLOOP.
+
+* 处理搜索框 启用搜索框之后此段代码不可缺失
+      DATA(lv_search_string) = io_request->get_search_expression( )."带双引号的搜索字符串
+
+      "手动处理模糊搜索
+      REPLACE ALL OCCURRENCES OF '"' IN lv_search_string WITH `` ."去掉双引号
+      IF lv_search_string IS NOT INITIAL.
+        DATA(lv_search_sql) = | a~Material LIKE '%{ cl_abap_dyn_prg=>escape_quotes( lv_search_string ) }%'|."防止SQL注入
+
+        IF lv_sql_filter IS INITIAL.
+          lv_sql_filter = lv_search_sql.
+        ELSE.
+          lv_sql_filter = |( { lv_sql_filter } AND { lv_search_sql } )|.
+        ENDIF.
+      ENDIF.
+
+      "其他过滤条件
+      DATA lv_sql_other TYPE string.
+      lv_sql_other = | a~BillOfMaterialVariant = '01' |."备选固定01
+
+      IF lv_sql_filter IS INITIAL.
+        lv_sql_filter = lv_sql_other.
+      ELSE.
+        lv_sql_filter = |( { lv_sql_filter } AND { lv_sql_other } )|."过滤
+      ENDIF.
+
+* 开始取数（改动点：直接查询 CDS 视图 ZCDS_PP0001_A001）
+      SELECT *
+        FROM zcds_pp0001_a001 AS a
+        WHERE (lv_sql_filter)
+        INTO TABLE @DATA(lt_data).
+
+      "loop 里read entities效率很低，但目前标准CDS不支持BOM爆炸，保留
+      LOOP AT lt_data INTO DATA(ls_data).
+        READ ENTITIES OF i_billofmaterialtp_2
+        ENTITY billofmaterial
+        EXECUTE explodebom
+        FROM VALUE #(
+        (
+        billofmaterial = ls_data-billofmaterial
+        billofmaterialcategory = ls_data-billofmaterialcategory
+        billofmaterialvariant = ls_data-billofmaterialvariant
+        material = ls_data-material
+        plant = ls_data-plant
+
+        %param-bomexplosionapplication = 'PP01'"BOM应用固定PP01
+        %param-requiredquantity = 1"需求数量固定1
+        %param-explodebomlevelvalue = 0
+        %param-bomexplosionismultilevel = 'X'"多层展开
+        )
+        )
+        RESULT DATA(lt_result)
+        FAILED DATA(ls_failed)
+        REPORTED DATA(ls_reported).
+
+        LOOP AT lt_result INTO DATA(ls_result).
+          CLEAR ls_response.
+          MOVE-CORRESPONDING ls_result-%param TO ls_response.
+
+          ls_response-productoldid1 = ls_data-productoldid."根物料旧编码
+          ls_response-productdocumentnumber1 = ls_data-productdocumentnumber."根物料图号
+          APPEND ls_response TO lt_response.
+        ENDLOOP.
+
+        CLEAR: lt_result,ls_failed,ls_reported.
+      ENDLOOP.
+
+* 处理输出
+
+      "单位文本（保持原有批量处理，性能已可接受）
+      IF  lt_response[] IS NOT INITIAL.
+        DATA lt_unitofmeasuretext TYPE TABLE OF i_unitofmeasuretext.
+        DATA ls_unitofmeasuretext LIKE LINE OF lt_unitofmeasuretext.
+
+        SELECT * FROM i_unitofmeasuretext
+        FOR ALL ENTRIES IN @lt_response
+        WHERE language = '1'
+        AND unitofmeasure = @lt_response-bomheaderbaseunit
+        APPENDING TABLE @lt_unitofmeasuretext.
+
+        SELECT * FROM i_unitofmeasuretext
+        FOR ALL ENTRIES IN @lt_response
+        WHERE language = '1'
+        AND unitofmeasure = @lt_response-billofmaterialitemunit
+        APPENDING TABLE @lt_unitofmeasuretext.
+
+        SORT lt_unitofmeasuretext BY unitofmeasure.
+        DELETE ADJACENT DUPLICATES FROM lt_unitofmeasuretext COMPARING unitofmeasure.
+
+        "组件旧物料号和图号
+        DATA lt_product_comp TYPE TABLE OF i_product.
+
+        SELECT
+        product,
+        productdocumentnumber,
+        productoldid
+        FROM i_product
+        FOR ALL ENTRIES IN @lt_response
+        WHERE product = @lt_response-billofmaterialcomponent
+        INTO CORRESPONDING FIELDS OF TABLE @lt_product_comp.
+        .
+        SORT lt_product_comp BY product.
+
+        LOOP AT lt_response ASSIGNING FIELD-SYMBOL(<fs_resp>).
+          "根物料单位文本
+          READ TABLE lt_unitofmeasuretext INTO ls_unitofmeasuretext WITH KEY unitofmeasure = <fs_resp>-bomheaderbaseunit BINARY SEARCH.
+          IF sy-subrc = 0.
+            <fs_resp>-unittext1 = ls_unitofmeasuretext-unitofmeasurelongname.
+          ENDIF.
+
+          "组件单位文本
+          READ TABLE lt_unitofmeasuretext INTO ls_unitofmeasuretext WITH KEY unitofmeasure = <fs_resp>-billofmaterialitemunit BINARY SEARCH.
+          IF sy-subrc = 0.
+            <fs_resp>-unittext2 = ls_unitofmeasuretext-unitofmeasurelongname.
+          ENDIF.
+
+          "组件旧物料号和图号
+          READ TABLE lt_product_comp INTO DATA(ls_product_comp) WITH KEY product = <fs_resp>-billofmaterialcomponent BINARY SEARCH.
+          IF sy-subrc = 0.
+            <fs_resp>-productoldid2 = ls_product_comp-productoldid."组件物料旧编码
+            <fs_resp>-productdocumentnumber2 = ls_product_comp-productdocumentnumber."组件物料图号
+          ENDIF.
+
+          "【最后处理前导0】
+          <fs_resp>-bomhdrrootmatlhiernode = |{ <fs_resp>-bomhdrrootmatlhiernode ALPHA = OUT }|."根物料
+          <fs_resp>-bomhdrmatlhiernode = |{ <fs_resp>-bomhdrmatlhiernode ALPHA = OUT }|."上层物料
+          <fs_resp>-billofmaterialcomponent = |{ <fs_resp>-billofmaterialcomponent ALPHA = OUT }|."组件物料
+          <fs_resp>-productoldid1 = |{ <fs_resp>-productoldid1 ALPHA = OUT }|."根物料旧料号
+
+*          "当前库存：I_MaterialStock_2
+*          SELECT SUM( matlwrhsstkqtyinmatlbaseunit ) AS matlwrhsstkqtyinmatlbaseunit
+*          FROM i_materialstock_2
+*          WHERE material = @<fs_resp>-billofmaterialcomponent
+*          AND plant = @<fs_resp>-plant
+*          INTO @DATA(lv_stock).
+*          <fs_resp>-currentstock = lv_stock.
+*
+*          "预留库存(汇总)
+*          SELECT
+*            SUM( requiredquantity - withdrawnquantity ) AS reservedstock
+*           FROM i_productionordercomponent
+*           WHERE matlcompismarkedforbackflush <> 'X'
+*           AND  goodsmovementtype = '261'
+*           AND  material = @<fs_resp>-billofmaterialcomponent
+*           AND  plant = @<fs_resp>-plant
+*           INTO @DATA(lv_reservedstock).
+*          <fs_resp>-presavestock = lv_reservedstock.
+*
+*          "计划库存（汇总）
+*          SELECT
+*            SUM( requiredquantity ) AS planstock
+*           FROM i_productionordercomponent
+*           WHERE  material = @<fs_resp>-billofmaterialcomponent
+*           AND  plant = @<fs_resp>-plant
+*           INTO @DATA(planstock).
+*          <fs_resp>-planstock = planstock.
+*
+*          "可用库存 当前库存-预留库存-计划库存
+*          <fs_resp>-availablestock = <fs_resp>-currentstock - <fs_resp>-presavestock - <fs_resp>-planstock.
+           select
+            siNGLE
+            matlwrhsstkqtyinmatlbaseunit,
+            ReservedStock,
+            PlanStock,
+            availablestock
+            from ZCDS_PP0001_C001
+            where Product = @<fs_resp>-BillOfMaterialComponent
+            and plant     = @<fs_resp>-Plant
+            into ( @<fs_resp>-currentstock,@<fs_resp>-presavestock,@<fs_resp>-planstock,@<fs_resp>-availablestock ).
+        ENDLOOP.
+      ENDIF.
+
+
+
+* 处理数据分页
+      "按根物料 根物料清单 BOM行项目号排序
+      SORT lt_response BY bomhdrrootmatlhiernode billofmaterialroot billofmaterialitemindex.
+      lv_max_rows = lv_skip + lv_top.
+      IF lv_skip > 0.
+        lv_skip = lv_skip + 1.
+      ENDIF.
+
+      CLEAR lt_responseout.
+      LOOP AT lt_response ASSIGNING FIELD-SYMBOL(<lfs_out_line_item>) FROM lv_skip TO lv_max_rows.
+        ls_responseout = <lfs_out_line_item>.
+        APPEND ls_responseout TO lt_responseout.
+      ENDLOOP.
+
+      io_response->set_total_number_of_records( lines( lt_response ) ).
+      io_response->set_data( lt_responseout ).
+
+    ENDIF.
+
+  ENDMETHOD.
+ENDCLASS.
+
+
+、、、、、、、、、、、、、、、、、、、、、、、、、、、
+
+@AbapCatalog.viewEnhancementCategory: [#NONE]
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '获取bom数据的基础视图'
+@Metadata.ignorePropagatedAnnotations: true
+define view entity ZGYMMR002_A001
+  with parameters
+//    p_matnr : abap.char(40), // 物料号
+    p_werks : abap.char(4),  // 工厂
+    p_datum : abap.dats,     // 日期
+    p_menge : abap.dec(23,3) // 根物料生产数量（例子里就是 10）
+  as select from ZI_BOM_Components(  p_werks:$parameters.p_werks , p_datum:$parameters.p_datum , p_menge:$parameters.p_menge  ) as comps
+    inner join   I_Product                                                                                                                                  as mat on comps.Component = mat.Product
+{
+  comps.Material,
+  comps.Plant,
+  comps.BOMLevel,
+  comps.ValidityStartDate,
+  comps.ValidityEndDate,
+  comps.Component,
+  @Semantics.quantity.unitOfMeasure: 'CumQtyUnit'
+  comps.CumQty,
+  comps.CumQtyUnit
+}
+where
+     mat.ProductType <> 'FERT'
+  and mat.ProductType <> 'HALB'

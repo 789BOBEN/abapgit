@@ -1,0 +1,36 @@
+@EndUserText.label : 'excel数据草稿表'
+@AbapCatalog.enhancement.category : #EXTENSIBLE_ANY
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zxrtdb0001_ed {
+
+  key mandt      : mandt not null;
+  key enduser    : uname not null;
+  key entrysheet : abap.char(10) not null;
+  key uuid       : abap.char(20) not null;
+  filed1         : abap.char(100);
+  filed2         : abap.char(100);
+  filed3         : abap.char(100);
+  filed4         : abap.char(100);
+  filed5         : abap.char(100);
+  filed6         : abap.char(100);
+  filed7         : abap.char(100);
+  filed8         : abap.char(100);
+  filed9         : abap.char(100);
+  filed10        : abap.char(100);
+  filed11        : abap.char(100);
+  filed12        : abap.char(100);
+  filed13        : abap.char(100);
+  filed14        : abap.char(100);
+  filed15        : abap.char(100);
+  filed16        : abap.char(100);
+  filed17        : abap.char(100);
+  filed18        : abap.char(100);
+  filed19        : abap.char(100);
+  filed20        : abap.char(100);
+  error          : boolean;
+  errormessage   : char100;
+  "%admin"       : include sych_bdl_draft_admin_inc;
+
+}
